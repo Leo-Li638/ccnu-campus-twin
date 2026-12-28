@@ -128,6 +128,10 @@ body.photo #mmWrap,body.photo #roamHint,body.photo #fragHud{display:none !import
 #calibTip{position:absolute;z-index:46;left:50%;bottom:18px;transform:translateX(-50%);display:none;
   font-size:11px;color:#fff;background:rgba(7,12,24,.85);border:1px solid var(--border);
   padding:6px 12px;border-radius:7px;letter-spacing:1px;}
+#timeHud{position:absolute;z-index:25;left:50%;top:104px;transform:translateX(-50%);display:none;
+  background:rgba(7,12,24,.92);border:1px solid rgba(255,77,109,.6);border-radius:9px;
+  padding:6px 16px;font-size:14px;color:#fff;letter-spacing:1px;}
+#timeHud b{color:#ff5d73;font-size:16px;}
 
 #boot{position:absolute;inset:0;z-index:50;display:grid;place-items:center;cursor:pointer;
   background:radial-gradient(ellipse at 50% 42%,#0d1830 0%,#060a14 72%);transition:opacity .7s;}
@@ -185,12 +189,15 @@ body.photo #mmWrap,body.photo #roamHint,body.photo #fragHud{display:none !import
   <button id="btnRoam" type="button">🎮 漫游模式</button>
   <button id="btnVert" type="button">📱 竖屏 9:16</button>
   <button id="btnPhoto" type="button">📷 拍照分享</button>
+  <button id="btnChallenge" type="button">⏱ 90秒挑战</button>
+  <button id="btnWeather" type="button">☀ 天气</button>
   <button id="btnHome" type="button">⟲ 重置视角</button>
   <button id="btn428" type="button" class="hot">📍 428 寝室 · Leo</button>
   <span class="hint" id="modeHint">左键旋转 · 滚轮缩放 · 点击建筑查看档案</span>
 </div>
 
 <div id="fragHud">校徽碎片 <b id="fragN">0</b>/8<span id="fragDots"></span></div>
+<div id="timeHud"></div>
 <div id="calibTip"></div>
 <div class="vbar" id="vbarL"></div><div class="vbar" id="vbarR"></div>
 
@@ -982,6 +989,8 @@ function toggleRoam(on){
     POIS.forEach(p => p.visible = false);
     FRAGS.forEach(f => { f.mesh.visible = false; });
     $('fragHud').style.display = 'none';
+    challenge.on = false;
+    $('timeHud').style.display = 'none';
   }
 }
 $('btnRoam').onclick = () => toggleRoam();
@@ -1368,6 +1377,216 @@ $('btnPhoto').onclick = () => {
   }, 120);
 };
 
+/* ---------- 天气系统（晴/雨/雪，粒子不遮挡建筑细节） ---------- */
+const WEATHERS = ['sun', 'rain', 'snow'];
+let weatherIdx = 0;
+let rainPts = null, snowPts = null;
+{
+  function makePts(n, color, size, op){
+    const g = new THREE.BufferGeometry();
+    const arr = new Float32Array(n*3);
+    for (let i = 0; i < n; i++){
+      arr[i*3] = (Math.random()-0.5)*400;
+      arr[i*3+1] = Math.random()*120;
+      arr[i*3+2] = (Math.random()-0.5)*400;
+    }
+    g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+    const p = new THREE.Points(g, new THREE.PointsMaterial({color: color, size: size,
+      transparent: true, opacity: op, sizeAttenuation: true, depthWrite: false}));
+    p.visible = false; p.frustumCulled = false;
+    scene.add(p);
+    return p;
+  }
+  rainPts = makePts(1600, 0x9fc0e8, 1.0, 0.6);
+  snowPts = makePts(900, 0xffffff, 1.6, 0.85);
+}
+function setWeather(idx){
+  weatherIdx = ((idx % 3) + 3) % 3;
+  const w = WEATHERS[weatherIdx];
+  rainPts.visible = w === 'rain';
+  snowPts.visible = w === 'snow';
+  if (w === 'rain'){
+    roadMat.color.set(0x828a94); roadMatMajor.color.set(0x707880);
+    ground.material.color.set(0xb4bca0); scene.fog.near = 1900; scene.fog.far = 5400;
+    $('btnWeather').textContent = '🌧 雨';
+  } else if (w === 'snow'){
+    roadMat.color.set(0xc8ccd2); roadMatMajor.color.set(0xb0b6be);
+    ground.material.color.set(0xe9edf2); greenMat.color.set(0xdfe4e0);
+    scene.fog.near = 2100; scene.fog.far = 5800;
+    $('btnWeather').textContent = '❄ 雪';
+  } else {
+    roadMat.color.set(0xb8bcc2); roadMatMajor.color.set(0xa2a8b0);
+    ground.material.color.set(0xcfe0b8); greenMat.color.set(0x8fd06a);
+    scene.fog.near = 2600; scene.fog.far = 7000;
+    $('btnWeather').textContent = '☀ 晴';
+  }
+}
+$('btnWeather').onclick = () => setWeather(weatherIdx + 1);
+function weatherTick(dt){
+  const fall = (pts, speed, sway) => {
+    const a = pts.geometry.attributes.position;
+    for (let i = 0; i < a.count; i++){
+      let y = a.getY(i) - speed*dt*(0.75 + (i % 5)*0.12);
+      let x = a.getX(i);
+      if (sway) x += Math.sin(clock.elapsedTime*2 + i) * dt * 2.5;
+      if (y < 0){ y = 110 + Math.random()*20; x = (Math.random()-0.5)*400; a.setZ(i, (Math.random()-0.5)*400); }
+      a.setY(i, y); a.setX(i, x);
+    }
+    a.needsUpdate = true;
+    pts.position.set(playerState.x, 0, playerState.z);
+  };
+  if (rainPts.visible) fall(rainPts, 88, false);
+  if (snowPts.visible) fall(snowPts, 11, true);
+}
+
+/* ---------- NPC：猫 / 摆渡车 / 同学 ---------- */
+const NPCS = [];
+let shuttle = null, cat = null;
+{
+  const skinM = new THREE.MeshToonMaterial({color: 0xffe0c0, gradientMap: GRAD});
+  function person(color){
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.9, 1.7, 6, 12), new THREE.MeshToonMaterial({color: color, gradientMap: GRAD}));
+    body.position.y = 1.7;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.75, 16, 12), skinM);
+    head.position.y = 3.3;
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.8, 16, 12), new THREE.MeshToonMaterial({color: 0x22242a, gradientMap: GRAD}));
+    hair.position.set(0, 3.5, -0.12); hair.scale.set(1, 0.8, 1.05);
+    g.add(body, head, hair);
+    g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    return g;
+  }
+  // 摆渡车
+  shuttle = new THREE.Group();
+  const cartBody = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.5, 7), new THREE.MeshToonMaterial({color: 0xf2f4f6, gradientMap: GRAD}));
+  cartBody.position.y = 1.5;
+  const cartRoof = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.3, 7.4), new THREE.MeshToonMaterial({color: 0x2b6fb0, gradientMap: GRAD}));
+  cartRoof.position.y = 3.0;
+  shuttle.add(cartBody, cartRoof);
+  const wheelG = new THREE.CylinderGeometry(0.5, 0.5, 0.4, 10);
+  const wheelM = new THREE.MeshToonMaterial({color: 0x22242a, gradientMap: GRAD});
+  [[-1.2, 2.4],[1.2, 2.4],[-1.2, -2.4],[1.2, -2.4]].forEach(([wx, wz]) => {
+    const w = new THREE.Mesh(wheelG, wheelM);
+    w.rotation.z = Math.PI/2; w.position.set(wx, 0.5, wz);
+    shuttle.add(w);
+  });
+  shuttle.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  scene.add(shuttle);
+  // 猫
+  cat = new THREE.Group();
+  const catM = new THREE.MeshToonMaterial({color: 0x3a3a3c, gradientMap: GRAD});
+  const catBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.35, 0.8, 4, 8), catM);
+  catBody.rotation.z = Math.PI/2; catBody.position.y = 0.45;
+  const catHead = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), catM);
+  catHead.position.set(0.7, 0.65, 0);
+  const earG = new THREE.ConeGeometry(0.12, 0.22, 4);
+  const ear1 = new THREE.Mesh(earG, catM); ear1.position.set(0.7, 1.0, 0.15);
+  const ear2 = new THREE.Mesh(earG, catM); ear2.position.set(0.7, 1.0, -0.15);
+  cat.add(catBody, catHead, ear1, ear2);
+  cat.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  scene.add(cat);
+  // 位置
+  const iMain = D.buildings.findIndex(b => b.name === '主楼');
+  const iNew = D.buildings.findIndex(b => b.name === '新图书馆');
+  const iCant = D.buildings.findIndex(b => b.name && b.name.includes('第一食堂'));
+  const posOf = (i, dx, dz) => { const m = meta[i]; const [px, pz] = PX(m.cx + dx, m.cy + dz); return [px, pz]; };
+  if (iMain >= 0){
+    const [x, z] = posOf(iMain, 30, -30);
+    cat.position.set(x, 0, z);
+    cat.userData.c = {x: x, z: z};
+    NPCS.push({mesh: cat, name: '校园常驻大佬 · 猫', text: '喵……（它眯着眼看了你一下，继续晒太阳）尚德广场的黄金晒位，本喵已承包。', met: false});
+  }
+  if (iNew >= 0){
+    const [x, z] = posOf(iNew, 0, 42);
+    const s1 = person(0x2b8fb0); s1.position.set(x, 0, z); scene.add(s1);
+    NPCS.push({mesh: s1, name: '路过同学', text: '同学：新图书馆靠窗的座位今天被我占啦～四楼能看到整个翠柳湖，值得上去看看。', met: false});
+  }
+  if (iCant >= 0){
+    const [x, z] = posOf(iCant, 25, 20);
+    const s2 = person(0xd8a13c); s2.position.set(x, 0, z); scene.add(s2);
+    NPCS.push({mesh: s2, name: '干饭同学', text: '同学：食堂二楼麻辣香锅，五点半之前去不用排队！血泪经验。', met: false});
+  }
+  NPCS.push({mesh: shuttle, name: '摆渡车师傅', text: '师傅：上车吗？下一班长吉——乐群线还有五分钟发车。（本车只在求索大道通勤，不会真的开走）', met: false, isShuttle: true});
+}
+let shuttleT = Math.PI * 0.5;
+function npcTick(dt){
+  if (gatePos && shuttle){
+    shuttleT += dt * 0.05;
+    const t = (Math.sin(shuttleT) + 1) / 2;
+    const [sx, sz] = PX(gatePos.x, gatePos.y + 110 + t * 380);
+    shuttle.position.set(sx, 0, sz);
+    shuttle.rotation.y = Math.cos(shuttleT) > 0 ? 0 : Math.PI;
+  }
+  if (cat && cat.userData.c){
+    cat.position.x = cat.userData.c.x + Math.cos(clock.elapsedTime * 0.4) * 5;
+    cat.position.z = cat.userData.c.z + Math.sin(clock.elapsedTime * 0.4) * 5;
+    cat.rotation.y = -clock.elapsedTime * 0.4;
+  }
+}
+function npcProximity(){
+  NPCS.forEach(n => {
+    const d = Math.hypot(playerState.x - n.mesh.position.x, playerState.z - n.mesh.position.z);
+    const near = d < (n.isShuttle ? 11 : 8);
+    if (near && !n.met){
+      n.met = true;
+      showDialog(n.name, n.text);
+      setTimeout(() => { n.met = false; }, 60000);
+    }
+  });
+}
+
+/* ---------- 90秒限时挑战（集齐 5 枚碎片） ---------- */
+const challenge = {on: false, t: 90, startCount: 0};
+let fireworks = null;
+$('btnChallenge').onclick = () => {
+  if (!roam) toggleRoam(true);
+  challenge.on = true;
+  challenge.t = 90;
+  challenge.startCount = fragCount;
+  $('timeHud').style.display = 'block';
+  showDialog('长师 90 秒 · 校徽碎片', '从南门出发，<b>90 秒内收集 5 枚校徽碎片</b>！盯紧小地图菱形标记，<b>Shift</b> 疾跑、<b>空格</b> 跳跃抄近道。开始！');
+};
+function challengeTick(dt){
+  if (!challenge.on) return;
+  challenge.t -= dt;
+  const s = Math.max(0, Math.ceil(challenge.t));
+  $('timeHud').innerHTML = `⏱ <b>${s}s</b> · 碎片 ${fragCount - challenge.startCount}/5`;
+  if (fragCount - challenge.startCount >= 5){
+    challenge.on = false;
+    $('timeHud').style.display = 'none';
+    startFireworks();
+    showDialog('挑战成功 · 校园之光', `用时 <b>${Math.ceil(90 - challenge.t)} 秒</b>集齐 5 枚校徽碎片！隐藏夜景已解锁——夜灯与烟花为你点亮长吉校区 🎆`);
+    if (!night) $('tglNight').click();
+  } else if (challenge.t <= 0){
+    challenge.on = false;
+    $('timeHud').style.display = 'none';
+    showDialog('挑战失败', '超时了！再试一次——记住 Shift 疾跑，先看小地图规划路线比闷头跑更快。');
+  }
+}
+function startFireworks(){
+  const n = 300;
+  const g = new THREE.BufferGeometry();
+  const arr = new Float32Array(n*3), vel = [];
+  const cx = playerState.x, cz = playerState.z;
+  for (let i = 0; i < n; i++){
+    arr[i*3] = cx; arr[i*3+1] = 55 + Math.random()*35; arr[i*3+2] = cz + (Math.random()-0.5)*220;
+    const a = Math.random()*Math.PI*2, b = Math.random()*Math.PI - Math.PI/2, sp = 8 + Math.random()*14;
+    vel.push([Math.cos(a)*Math.cos(b)*sp, Math.sin(b)*sp + 6, Math.sin(a)*Math.cos(b)*sp]);
+  }
+  const colors = new Float32Array(n*3);
+  for (let i = 0; i < n; i++){
+    const c = new THREE.Color(BADGE_COLORS[i % 4]);
+    colors[i*3] = c.r; colors[i*3+1] = c.g; colors[i*3+2] = c.b;
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  fireworks = new THREE.Points(g, new THREE.PointsMaterial({size: 2.0, vertexColors: true,
+    transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false}));
+  fireworks.userData.vel = vel;
+  fireworks.userData.life = 5;
+  scene.add(fireworks);
+}
+
 /* ---------- 默认档案 ---------- */
 const S = D.stats;
 $('profile').innerHTML = `
@@ -1489,6 +1708,9 @@ function animate(){
         collectFrag(f);
       }
     });
+    challengeTick(dt);
+    npcProximity();
+    weatherTick(dt);
     drawMinimap();
   }
 
@@ -1519,6 +1741,23 @@ function animate(){
     f.mesh.rotation.y += dt * 2;
     f.mesh.position.y = 6 + Math.sin(clock.elapsedTime * 2 + f.x) * 1.2;
   });
+  npcTick(dt);
+  if (fireworks){
+    fireworks.userData.life -= dt;
+    const a = fireworks.geometry.attributes.position;
+    const vel = fireworks.userData.vel;
+    for (let i = 0; i < a.count; i++){
+      vel[i][1] -= 9.8 * dt;
+      a.setXYZ(i, a.getX(i) + vel[i][0]*dt, a.getY(i) + vel[i][1]*dt, a.getZ(i) + vel[i][2]*dt);
+    }
+    a.needsUpdate = true;
+    fireworks.material.opacity = Math.max(0, fireworks.userData.life / 3);
+    if (fireworks.userData.life <= 0){
+      scene.remove(fireworks);
+      fireworks.geometry.dispose(); fireworks.material.dispose();
+      fireworks = null;
+    }
+  }
   ALL_SPRITES.forEach(sp => {
     const d = camera.position.distanceTo(sp.position);
     const k = Math.min(1.5, Math.max(0.2, d / 900));
