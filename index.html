@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>长春师范大学 · 3D 数字孪生沙盘</title>
+<style>
+:root{
+  --cyan:#27d8ff; --cyan-dim:rgba(39,216,255,.35); --red:#ff4d6d;
+  --panel:rgba(7,12,24,.92); --panel2:rgba(10,18,34,.88);
+  --border:rgba(39,216,255,.35); --text:#d7e6f5; --sub:#7f9cc0;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;height:100%;width:100%;overflow:hidden;background:#0a1220;
+  font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;color:var(--text);}
+#app{position:absolute;inset:0;}
+canvas{display:block;}
+
+/* ---------- 顶栏 ---------- */
+#topbar{position:absolute;z-index:20;left:0;right:0;top:0;height:52px;display:flex;align-items:center;
+  padding:0 18px;gap:16px;background:linear-gradient(180deg,rgba(6,10,22,.95),rgba(6,10,22,.75));
+  border-bottom:1px solid var(--border);}
+#topbar .logo{display:flex;align-items:center;gap:10px;}
+#topbar .mark{width:26px;height:26px;border:2px solid var(--cyan);border-radius:6px;position:relative;
+  box-shadow:0 0 10px var(--cyan-dim);}
+#topbar .mark::after{content:"";position:absolute;inset:5px;background:var(--cyan);border-radius:2px;
+  box-shadow:0 0 8px var(--cyan);}
+#topbar h1{margin:0;font-size:16px;font-weight:900;letter-spacing:2px;color:#fff;}
+#topbar h1 em{color:var(--cyan);font-style:normal;margin-left:6px;font-size:12px;letter-spacing:3px;}
+#topbar .status{display:flex;align-items:center;gap:14px;font-size:11px;color:var(--sub);letter-spacing:1px;}
+#topbar .dot{width:7px;height:7px;border-radius:50%;background:#3dff8e;box-shadow:0 0 8px #3dff8e;
+  animation:pulse 2s infinite;}
+@keyframes pulse{50%{opacity:.35;}}
+#topbar .sp{flex:1;}
+#topbar .stat{color:var(--cyan);font-weight:700;}
+
+/* ---------- 左侧面板 ---------- */
+.tc-left{position:absolute;z-index:15;left:14px;top:66px;bottom:66px;width:252px;display:flex;flex-direction:column;
+  background:var(--panel);border:1px solid var(--border);border-radius:10px;backdrop-filter:blur(6px);
+  box-shadow:0 0 20px rgba(39,216,255,.10);}
+.panel-cap{padding:10px 14px 6px;font-size:11px;letter-spacing:3px;color:var(--cyan);font-weight:700;
+  border-bottom:1px solid rgba(39,216,255,.15);}
+.panel-cap small{color:var(--sub);letter-spacing:1px;margin-left:6px;}
+#treeSearch{margin:8px 12px 4px;padding:8px 10px;background:rgba(39,216,255,.06);border:1px solid var(--border);
+  border-radius:6px;color:var(--text);font-family:inherit;font-size:12px;outline:none;}
+#treeSearch:focus{border-color:var(--cyan);box-shadow:0 0 8px var(--cyan-dim);}
+#tree{flex:1;overflow-y:auto;padding:4px 8px 8px;}
+#tree::-webkit-scrollbar{width:5px;} #tree::-webkit-scrollbar-thumb{background:var(--cyan-dim);border-radius:3px;}
+.tree-cat{padding:7px 8px 3px;font-size:11px;font-weight:700;color:var(--cyan);letter-spacing:1px;}
+.tree-item{padding:6px 10px;font-size:12px;color:var(--text);border-radius:5px;cursor:pointer;
+  display:flex;align-items:center;gap:8px;}
+.tree-item:hover{background:rgba(39,216,255,.12);color:#fff;}
+.tree-item.active{background:rgba(39,216,255,.22);color:#fff;box-shadow:inset 2px 0 0 var(--cyan);}
+.tree-item .sw{width:10px;height:10px;border-radius:3px;flex:0 0 10px;box-shadow:0 0 6px currentColor;}
+.tree-item .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.tree-item .h{font-size:10px;color:var(--sub);}
+.ctrl{padding:8px 14px 12px;border-top:1px solid rgba(39,216,255,.15);}
+.ctrl-row{display:flex;align-items:center;justify-content:space-between;padding:5px 0;font-size:12px;color:var(--text);}
+.tgl{width:34px;height:18px;border-radius:9px;background:rgba(127,156,192,.3);position:relative;cursor:pointer;transition:.2s;}
+.tgl::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;
+  background:#8fa5c5;transition:.2s;}
+.tgl.on{background:rgba(39,216,255,.4);}
+.tgl.on::after{left:18px;background:var(--cyan);box-shadow:0 0 8px var(--cyan);}
+
+/* ---------- 右侧档案 ---------- */
+.tc-right{position:absolute;z-index:15;right:14px;top:66px;width:264px;max-height:calc(100% - 132px);
+  overflow-y:auto;background:var(--panel);border:1px solid var(--border);border-radius:10px;
+  backdrop-filter:blur(6px);box-shadow:0 0 20px rgba(39,216,255,.10);}
+.tc-right::-webkit-scrollbar{width:5px;} .tc-right::-webkit-scrollbar-thumb{background:var(--cyan-dim);border-radius:3px;}
+.profile{padding:12px 14px;}
+.profile .ph{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.profile .ph .ic{width:34px;height:34px;border:1px solid var(--border);border-radius:7px;display:grid;
+  place-items:center;font-size:16px;background:rgba(39,216,255,.08);}
+.profile h2{margin:0;font-size:16px;color:#fff;letter-spacing:1px;}
+.profile .desc{font-size:11px;color:var(--sub);line-height:1.8;margin:6px 0 10px;}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+.scell{background:rgba(39,216,255,.07);border:1px solid rgba(39,216,255,.2);border-radius:7px;padding:8px 10px;}
+.scell .v{font-size:17px;font-weight:900;color:var(--cyan);}
+.scell .v small{font-size:10px;font-weight:400;color:var(--sub);margin-left:2px;}
+.scell .k{font-size:10px;color:var(--sub);margin-top:2px;letter-spacing:1px;}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+.badge{font-size:10px;padding:3px 9px;border-radius:9px;border:1px solid var(--border);color:var(--cyan);
+  letter-spacing:1px;background:rgba(39,216,255,.08);}
+.badge.gold{color:var(--gold,#ffc06a);border-color:rgba(255,192,106,.5);background:rgba(255,192,106,.08);}
+
+/* ---------- 底栏 ---------- */
+#bottombar{position:absolute;z-index:20;left:0;right:0;bottom:0;height:52px;display:flex;align-items:center;
+  gap:10px;padding:0 16px;background:linear-gradient(0deg,rgba(6,10,22,.95),rgba(6,10,22,.75));
+  border-top:1px solid var(--border);}
+#bottombar button{border:1px solid var(--border);background:rgba(39,216,255,.08);color:var(--cyan);
+  font-family:inherit;font-size:12px;font-weight:700;letter-spacing:1px;padding:8px 14px;border-radius:7px;
+  cursor:pointer;transition:.15s;}
+#bottombar button:hover{background:rgba(39,216,255,.2);color:#fff;}
+#bottombar button.hot{background:rgba(255,77,109,.15);border-color:rgba(255,77,109,.6);color:var(--red);}
+#bottombar button.hot:hover{background:rgba(255,77,109,.3);color:#fff;}
+#bottombar .hint{margin-left:auto;font-size:11px;color:var(--sub);letter-spacing:1px;}
+
+/* ---------- 浮签 ---------- */
+#tip{position:absolute;z-index:30;pointer-events:none;display:none;padding:4px 10px;font-size:12px;
+  background:rgba(7,12,24,.94);color:#fff;border:1px solid var(--border);border-radius:6px;white-space:nowrap;}
+
+#boot{position:absolute;inset:0;z-index:50;display:grid;place-items:center;cursor:pointer;
+  background:radial-gradient(ellipse at 50% 42%,#0d1830 0%,#060a14 72%);transition:opacity .7s;}
+#boot.gone{opacity:0;pointer-events:none;}
+#boot h2{margin:0;font-size:46px;font-weight:900;color:#fff;text-align:center;letter-spacing:4px;
+  text-shadow:0 0 14px var(--cyan-dim),0 0 40px rgba(39,216,255,.3);}
+#boot p{margin:14px 0 0;text-align:center;font-size:13px;letter-spacing:4px;color:var(--sub);}
+#boot .bar{width:230px;height:4px;margin:24px auto 0;border-radius:2px;background:rgba(39,216,255,.15);overflow:hidden;}
+#boot .bar i{display:block;height:100%;width:36%;background:linear-gradient(90deg,var(--cyan),#fff);
+  animation:slide 1.4s ease-in-out infinite alternate;}
+@keyframes slide{0%{margin-left:-36%;}100%{margin-left:100%;}}
+
+@media (max-width:900px){
+  .tc-left{display:none;} .tc-right{width:220px;}
+  #topbar h1 em{display:none;} #bottombar .hint{display:none;}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<div id="topbar">
+  <div class="logo"><div class="mark"></div>
+    <h1>长春师范大学<em>3D 数字孪生沙盘 · CAMPUS TWIN</em></h1>
+  </div>
+  <div class="sp"></div>
+  <div class="status">
+    <span class="dot"></span><span>ONLINE</span><span>TC-CAMPUS</span>
+    <span><span class="stat" id="fps">--</span> FPS</span>
+  </div>
+</div>
+
+<div class="tc-left">
+  <div class="panel-cap">建筑索引 <small>BUILDING INDEX</small></div>
+  <input id="treeSearch" type="text" placeholder="搜索建筑名（中文 / 拼音首字母）">
+  <div id="tree"></div>
+  <div class="panel-cap">显示控制 <small>DISPLAY</small></div>
+  <div class="ctrl">
+    <div class="ctrl-row"><span>楼名标注</span><div class="tgl on" id="tglLabel"></div></div>
+    <div class="ctrl-row"><span>自动旋转</span><div class="tgl" id="tglRotate"></div></div>
+    <div class="ctrl-row"><span>夜景灯光</span><div class="tgl" id="tglNight"></div></div>
+  </div>
+</div>
+
+<div class="tc-right">
+  <div class="panel-cap">建筑档案 <small>BUILDING PROFILE</small></div>
+  <div class="profile" id="profile"></div>
+</div>
+
+<div id="bottombar">
+  <button id="btnHome" type="button">⟲ 重置视角</button>
+  <button id="btnTop" type="button">▣ 全景俯视</button>
+  <button id="btn428" type="button" class="hot">📍 428 寝室 · Leo</button>
+  <span class="hint">左键旋转 · 滚轮缩放 · 右键平移 · 点击建筑查看档案</span>
+</div>
+
+<div id="tip"></div>
+
+<div id="boot">
+  <div>
+    <h2>长春师范大学</h2>
+    <p>3D 数字孪生沙盘 · 数据构建中</p>
+    <div class="bar"><i></i></div>
+  </div>
+</div>
+
+<script src="campus_data.js"></script>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const D = window.CAMPUS;
+const PX = (x, y) => [x, -y];
+const $ = id => document.getElementById(id);
+
+/* ---------- 渲染器 ---------- */
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+$('app').appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xcfe2f4);
+scene.fog = new THREE.Fog(0xcfe2f4, 2800, 7200);
+
+const camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 2, 15000);
+const homePos = new THREE.Vector3(560, 480, 700);
+const homeTarget = new THREE.Vector3(0, 0, 0);
+const topPos = new THREE.Vector3(0.1, 2350, 0.1);
+camera.position.set(2600, 2200, 2600);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI * 0.46;
+controls.minDistance = 60;
+controls.maxDistance = 4200;
+controls.target.set(0, 0, 0);
+controls.autoRotateSpeed = 0.7;
+
+/* ---------- 灯光 ---------- */
+const hemi = new THREE.HemisphereLight(0xeaf2ff, 0x9aa88f, 1.15);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff4e2, 2.6);
+sun.position.set(900, 1100, 500);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -1600; sun.shadow.camera.right = 1600;
+sun.shadow.camera.top = 1600; sun.shadow.camera.bottom = -1600;
+sun.shadow.camera.far = 5000;
+sun.shadow.bias = -0.0005;
+scene.add(sun);
+
+/* ---------- 建筑分类与鲜艳配色（对标 AI 校园沙盘视频风格） ---------- */
+const CATS = {
+  teach:   {label:'教学楼 / 学院', wall:0xffd166, roof:0xef5d4c, ic:'🏫'},
+  lab:     {label:'实验 / 科技楼', wall:0x6fc8e8, roof:0x2f6fa8, ic:'🔬'},
+  dorm:    {label:'学生公寓',      wall:0xffe9b8, roof:0xef8a3c, ic:'🛏'},
+  canteen: {label:'食堂 / 餐厅',   wall:0xffa94d, roof:0xd94f3d, ic:'🍜'},
+  library: {label:'图书馆',        wall:0xf5efe0, roof:0x3d6fb8, ic:'📚'},
+  hall:    {label:'礼堂 / 报告厅', wall:0xf2635a, roof:0x8a2f28, ic:'🎭'},
+  sports:  {label:'体育场馆',      wall:0xd0e8f4, roof:0x2b8fb0, ic:'⚽'},
+  utility: {label:'后勤 / 配套',   wall:0xc8dcc0, roof:0x6faf5f, ic:'⚙'},
+  family:  {label:'家属区',        wall:0xffd9a0, roof:0xc86a3a, ic:'🏠'},
+  other:   {label:'街区建筑',      wall:0xfff3c4, roof:0xef8a3c, ic:'🏢'},
+};
+const VIVID_MIX = [0xfff3c4, 0xc4e3f7, 0xffd1dc, 0xd4f0c8, 0xffe0b5, 0xd9c8f5];
+const DEFAULT_CAT = {teach:['学院','教学','文科','理科','外语','主楼'],
+  lab:['实验','科技','工程'],
+  dorm:['公寓'], canteen:['食','餐厅'], library:['图书'],
+  hall:['礼堂','报告厅'], sports:['体育','乒乓','羽毛','跳水','球'],
+  utility:['车库','水房','浴池'], family:['家属']};
+function catOf(name){
+  if (!name) return CATS.other;
+  for (const k in DEFAULT_CAT){
+    if (DEFAULT_CAT[k].some(w => name.includes(w))) return CATS[k];
+  }
+  return CATS.teach;
+}
+
+/* ---------- 窗格纹理（4x4 单元，1 单元 = 3.5m × 3.2m） ---------- */
+function makeWindowTex(night){
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d');
+  for (let gy = 0; gy < 4; gy++){
+    for (let gx = 0; gx < 4; gx++){
+      const x0 = gx*64, y0 = gy*64;
+      if (night){
+        g.fillStyle = '#000000'; g.fillRect(x0, y0, 64, 64);
+        const lit = Math.random() < 0.5;
+        g.fillStyle = lit ? 'rgba(255,192,106,1)' : 'rgba(30,44,66,.55)';
+        g.fillRect(x0+14, y0+14, 36, 32);
+      } else {
+        g.fillStyle = '#ffffff'; g.fillRect(x0, y0, 64, 64);
+        const shade = 0.92 + Math.random()*0.16;
+        const r = Math.round(0x96*shade), gr = Math.round(0xb4*shade), b = Math.round(0xd2*shade);
+        g.fillStyle = `rgb(${r},${gr},${b})`;
+        g.fillRect(x0+14, y0+14, 36, 32);
+        g.fillStyle = 'rgba(255,255,255,.5)';
+        g.fillRect(x0+14, y0+14, 36, 6);
+      }
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  t.colorSpace = night ? THREE.NoColorSpace : THREE.SRGBColorSpace;
+  return t;
+}
+const texDay = makeWindowTex(false);
+const texNight = makeWindowTex(true);
+
+/* ---------- 建筑合并几何（分类配色） ---------- */
+const pos = [], uv = [], col = [], bid = [];
+const rpos = [], rcol = [];
+const meta = [];
+const tmpC = new THREE.Color();
+
+D.buildings.forEach((b, i) => {
+  const ring = b.ring, h = b.h;
+  const cat = catOf(b.name);
+  let wallHex = cat.wall;
+  // 未命名街区建筑：鲜艳混色，避免单调
+  if (!b.name){
+    wallHex = VIVID_MIX[(i * 7 + Math.floor(i / 6)) % VIVID_MIX.length];
+  }
+  const tint = new THREE.Color(wallHex);
+  tint.offsetHSL((Math.random() - 0.5) * 0.03, 0, (Math.random() - 0.5) * 0.06);
+  const roofTint = new THREE.Color(cat.roof);
+  roofTint.offsetHSL((Math.random() - 0.5) * 0.02, 0, (Math.random() - 0.5) * 0.06);
+  const n = ring.length;
+  let per = 0;
+  const arc = [0];
+  for (let k = 0; k < n; k++){
+    const p = ring[k], q = ring[(k+1)%n];
+    per += Math.hypot(q[0]-p[0], q[1]-p[1]);
+    arc.push(per);
+  }
+  for (let k = 0; k < n; k++){
+    const p = ring[k], q = ring[(k+1)%n];
+    const [px, pz] = PX(p[0], p[1]);
+    const [qx, qz] = PX(q[0], q[1]);
+    const u0 = arc[k] / 14, u1 = arc[k+1] / 14;
+    const v0 = 0, v1 = h / 12.8;
+    pos.push(px,0,pz, qx,0,qz, qx,h,qz,  px,0,pz, qx,h,qz, px,h,pz);
+    uv.push(u0,v0, u1,v0, u1,v1,  u0,v0, u1,v1, u0,v1);
+    for (let t = 0; t < 6; t++){ col.push(tint.r, tint.g, tint.b); bid.push(i); }
+  }
+  for (let k = 1; k < n - 1; k++){
+    const [ax, az] = PX(ring[0][0], ring[0][1]);
+    const [bx, bz] = PX(ring[k][0], ring[k][1]);
+    const [cx2, cz2] = PX(ring[k+1][0], ring[k+1][1]);
+    rpos.push(ax,0,az, bx,0,bz, cx2,0,cz2);
+    for (let t = 0; t < 3; t++) rcol.push(roofTint.r, roofTint.g, roofTint.b);
+  }
+  const cx = ring.reduce((s,p)=>s+p[0],0)/n, cy = ring.reduce((s,p)=>s+p[1],0)/n;
+  let area = 0;
+  for (let k = 0; k < n; k++){
+    const p = ring[k], q = ring[(k+1)%n];
+    area += p[0]*q[1] - q[0]*p[1];
+  }
+  meta.push({name: b.name, h: h, lv: Math.max(1, Math.round(h/3.2)),
+             area: Math.round(Math.abs(area)/2), cx: cx, cy: cy, cat: cat});
+});
+
+const bGeo = new THREE.BufferGeometry();
+bGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+bGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+bGeo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+bGeo.setAttribute('aBid', new THREE.Uint32BufferAttribute(bid, 1));
+bGeo.computeVertexNormals();
+
+const bMat = new THREE.MeshStandardMaterial({
+  map: texDay, vertexColors: true, roughness: 0.85, metalness: 0.05,
+  emissiveMap: texNight, emissive: 0xffffff, emissiveIntensity: 0.0,
+  side: THREE.DoubleSide,
+});
+const buildingsMesh = new THREE.Mesh(bGeo, bMat);
+buildingsMesh.castShadow = true;
+buildingsMesh.receiveShadow = true;
+scene.add(buildingsMesh);
+
+const rGeo = new THREE.BufferGeometry();
+rGeo.setAttribute('position', new THREE.Float32BufferAttribute(rpos, 3));
+rGeo.setAttribute('color', new THREE.Float32BufferAttribute(rcol, 3));
+rGeo.computeVertexNormals();
+const rMat = new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.95, side: THREE.DoubleSide});
+const roofsMesh = new THREE.Mesh(rGeo, rMat);
+roofsMesh.receiveShadow = true;
+scene.add(roofsMesh);
+
+/* ---------- 地面 / 道路 / 绿地 / 水面 ---------- */
+const ground = new THREE.Mesh(
+  new THREE.CircleGeometry(4200, 64),
+  new THREE.MeshStandardMaterial({color: 0xe3e6da, roughness: 1}));
+ground.rotation.x = -Math.PI/2;
+ground.position.y = -0.4;
+ground.receiveShadow = true;
+scene.add(ground);
+
+function ribbon(pts, w){
+  const v = [], idx = [];
+  const n = pts.length;
+  const dirs = [];
+  for (let i = 0; i < n-1; i++){
+    const dx = pts[i+1][0]-pts[i][0], dy = pts[i+1][1]-pts[i][1];
+    const L = Math.hypot(dx,dy) || 1e-6;
+    dirs.push([dx/L, dy/L]);
+  }
+  const off = [];
+  for (let i = 0; i < n; i++){
+    let d = i === 0 ? dirs[0] : (i === n-1 ? dirs[n-2] :
+      [(dirs[i-1][0]+dirs[i][0])/2, (dirs[i-1][1]+dirs[i][1])/2]);
+    const L = Math.hypot(d[0],d[1]) || 1e-6;
+    off.push([-d[1]/L*w, d[0]/L*w]);
+  }
+  for (let i = 0; i < n; i++){
+    const [px, pz] = PX(pts[i][0]+off[i][0], pts[i][1]+off[i][1]);
+    const [qx, qz] = PX(pts[i][0]-off[i][0], pts[i][1]-off[i][1]);
+    v.push(px,0.6,pz, qx,0.6,qz);
+  }
+  for (let i = 0; i < n-1; i++){
+    const a = i*2;
+    idx.push(a, a+1, a+3, a, a+3, a+2);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+const roadMat = new THREE.MeshStandardMaterial({color: 0xc3c8cf, roughness: 1, side: THREE.DoubleSide});
+const roadMatMajor = new THREE.MeshStandardMaterial({color: 0xaeb6c0, roughness: 1, side: THREE.DoubleSide});
+D.roads.forEach(r => {
+  const m = new THREE.Mesh(ribbon(r.pts, r.w), r.major ? roadMatMajor : roadMat);
+  m.receiveShadow = true;
+  scene.add(m);
+});
+
+function polyGeo(ring, y){
+  const shape = new THREE.Shape();
+  ring.forEach((p, i) => {
+    const [px, pz] = PX(p[0], p[1]);
+    if (i === 0) shape.moveTo(px, -pz); else shape.lineTo(px, -pz);
+  });
+  const g = new THREE.ShapeGeometry(shape);
+  g.rotateX(-Math.PI/2);
+  g.translate(0, y, 0);
+  return g;
+}
+const greenMat = new THREE.MeshStandardMaterial({color: 0x74d460, roughness: 1});
+D.greens.forEach(ring => {
+  const m = new THREE.Mesh(polyGeo(ring, 0.3), greenMat);
+  m.receiveShadow = true;
+  scene.add(m);
+});
+const waterMat = new THREE.MeshStandardMaterial({color: 0x5fc0f0, roughness: 0.25, metalness: 0.1});
+D.water.forEach(ring => scene.add(new THREE.Mesh(polyGeo(ring, 0.2), waterMat)));
+
+/* ---------- 树 ---------- */
+if (D.trees.length){
+  const trunkG = new THREE.CylinderGeometry(0.35, 0.5, 3, 5);
+  trunkG.translate(0, 1.5, 0);
+  const canopyG = new THREE.IcosahedronGeometry(1, 1);
+  const trunkM = new THREE.MeshStandardMaterial({color: 0x8a6a48, roughness: 1});
+  const canopyM = new THREE.MeshStandardMaterial({color: 0x54b852, roughness: 1});
+  const t1 = new THREE.InstancedMesh(trunkG, trunkM, D.trees.length);
+  const t2 = new THREE.InstancedMesh(canopyG, canopyM, D.trees.length);
+  t2.castShadow = true;
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3();
+  const CS = new THREE.Color();
+  D.trees.forEach((t, i) => {
+    const [x, y] = PX(t[0], t[1]);
+    const h = t[2], r = h * 0.28;
+    P.set(x, 0, y); S.set(1,1,1);
+    M.compose(P, Q, S); t1.setMatrixAt(i, M);
+    P.set(x, 3 + h*0.4, y); S.set(r, h*0.5, r);
+    M.compose(P, Q, S); t2.setMatrixAt(i, M);
+    CS.setHSL(0.30 + Math.random()*0.06, 0.55, 0.48 + Math.random()*0.1);
+    t2.setColorAt(i, CS);
+  });
+  scene.add(t1); scene.add(t2);
+}
+
+/* ---------- 楼名标签 ---------- */
+const labelGroup = new THREE.Group();
+scene.add(labelGroup);
+function makeLabel(text, borderColor, textColor){
+  const pad = 14, fs = 40;
+  const c = document.createElement('canvas');
+  let g = c.getContext('2d');
+  g.font = `bold ${fs}px "Microsoft YaHei", sans-serif`;
+  const w = g.measureText(text).width + pad*2;
+  c.width = Math.ceil(w); c.height = fs + pad;
+  g = c.getContext('2d');
+  g.font = `bold ${fs}px "Microsoft YaHei", sans-serif`;
+  g.fillStyle = 'rgba(255,255,255,.93)';
+  g.strokeStyle = borderColor; g.lineWidth = 3;
+  if (g.roundRect){ g.beginPath(); g.roundRect(1, 1, c.width-2, c.height-2, 12); g.fill(); g.stroke(); }
+  else { g.fillRect(0,0,c.width,c.height); g.strokeRect(0,0,c.width,c.height); }
+  g.fillStyle = textColor || '#12213f'; g.textBaseline = 'middle';
+  g.fillText(text, pad, c.height/2 + 2);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: tex, depthTest: false, transparent: true}));
+  sp.userData.bw = c.width*0.5;
+  sp.userData.bh = c.height*0.5;
+  sp.scale.set(sp.userData.bw, sp.userData.bh, 1);
+  ALL_SPRITES.push(sp);
+  return sp;
+}
+const ALL_SPRITES = [];
+D.buildings.forEach((b, i) => {
+  if (!b.name) return;
+  const m = meta[i];
+  const [px, pz] = PX(m.cx, m.cy);
+  const is428 = b.name.includes('第四学生公寓');
+  const sp = makeLabel(b.name, is428 ? 'rgba(255,77,109,.95)' : 'rgba(21,101,216,.85)');
+  sp.position.set(px, m.h + 22, pz);
+  labelGroup.add(sp);
+});
+
+/* ---------- 428 寝室（第四学生公寓 四层 面向第五公寓 左二） ---------- */
+const roomGroup = new THREE.Group();
+let roomMesh = null, beaconMesh = null;
+{
+  const i4 = D.buildings.findIndex(b => b.name === '第四学生公寓');
+  const i5 = D.buildings.findIndex(b => b.name === '第五学生公寓');
+  if (i4 >= 0 && i5 >= 0){
+    const m4 = meta[i4], m5 = meta[i5];
+    const ring = D.buildings[i4].ring;
+    // 指向第五公寓的方向
+    const d = [m5.cx - m4.cx, m5.cy - m4.cy];
+    const dl = Math.hypot(d[0], d[1]) || 1e-6;
+    const dir = [d[0]/dl, d[1]/dl];
+    // 找朝向第五公寓的墙（外法线与 dir 最一致）
+    let best = -2, bi = 0;
+    for (let k = 0; k < ring.length; k++){
+      const p = ring[k], q = ring[(k+1)%ring.length];
+      const ex = q[0]-p[0], ey = q[1]-p[1];
+      const L = Math.hypot(ex, ey) || 1e-6;
+      const nx = ey/L, ny = -ex/L;   // CCW 环的外法线
+      const dot = nx*dir[0] + ny*dir[1];
+      if (dot > best){ best = dot; bi = k; }
+    }
+    const p = ring[bi], q = ring[(bi+1)%ring.length];
+    const ex = q[0]-p[0], ey = q[1]-p[1];
+    const L = Math.hypot(ex, ey);
+    const wx = ex/L, wy = ey/L;              // 沿墙方向
+    const nx = ey/L, ny = -ex/L;             // 外法线（朝第五公寓）
+    // 观察者站在第五公寓看墙：观察者的"左"方向
+    const viewLeft = [dir[1], -dir[0]];
+    const leftSign = (viewLeft[0]*wx + viewLeft[1]*wy) > 0 ? 1 : -1;
+    // 从左端数第二间：5 格开间
+    const bays = Math.max(5, Math.round(L / 3.8));
+    const bayW = L / bays;
+    const secondBayCenter = 1.5 * bayW * leftSign;   // 从左端起 1.5 格宽处
+    // 沿墙起点选离"左端"近的那个端点
+    let sx, sy;
+    if (leftSign > 0){ sx = p[0]; sy = p[1]; }
+    else { sx = q[0]; sy = q[1]; }
+    const wsign = leftSign;
+    const along = secondBayCenter;
+    const bx = sx + wx * along * wsign + nx * 1.6;
+    const by = sy + wy * along * wsign + ny * 1.6;
+    const z0 = 3 * 3.2, rh = 3.2;
+    // 发光寝室盒
+    const roomG = new THREE.BoxGeometry(3.0, rh, 2.6);
+    const roomM = new THREE.MeshStandardMaterial({
+      color: 0xff5d73, emissive: 0xff2d55, emissiveIntensity: 1.4, roughness: 0.4});
+    roomMesh = new THREE.Mesh(roomG, roomM);
+    const [rx, rz] = PX(bx, by);
+    roomMesh.position.set(rx, z0 + rh/2, rz);
+    roomMesh.userData.isRoom = true;
+    roomGroup.add(roomMesh);
+    // 导航天柱
+    const beaconG = new THREE.CylinderGeometry(1.8, 2.6, 90, 16, 1, true);
+    const beaconM = new THREE.MeshBasicMaterial({
+      color: 0xff4d6d, transparent: true, opacity: 0.22,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide});
+    beaconMesh = new THREE.Mesh(beaconG, beaconM);
+    beaconMesh.position.set(rx, z0 + 45, rz);
+    roomGroup.add(beaconMesh);
+    // 标签
+    const sp = makeLabel('428 寝室 · Leo', 'rgba(255,77,109,.95)', '#ff4d6d');
+    sp.position.set(rx, z0 + rh + 14, rz);
+    roomGroup.add(sp);
+    // 部长金色大横幅
+    const banner = (() => {
+      const l1 = '长春师范大学薄肌俱乐部';
+      const l2 = '部 长 · Leo';
+      const fs = 46, pad = 20;
+      const c = document.createElement('canvas');
+      let g = c.getContext('2d');
+      g.font = `900 ${fs}px "Microsoft YaHei", sans-serif`;
+      const w = Math.max(g.measureText(l1).width, g.measureText(l2).width) + pad*3;
+      c.width = Math.ceil(w); c.height = fs*2 + pad*2.5;
+      g = c.getContext('2d');
+      const grad = g.createLinearGradient(0, 0, 0, c.height);
+      grad.addColorStop(0, 'rgba(40,10,18,.94)');
+      grad.addColorStop(1, 'rgba(80,18,30,.94)');
+      g.fillStyle = grad;
+      g.strokeStyle = '#ffc043'; g.lineWidth = 5;
+      if (g.roundRect){ g.beginPath(); g.roundRect(2, 2, c.width-4, c.height-4, 16); g.fill(); g.stroke(); }
+      else { g.fillRect(0,0,c.width,c.height); g.strokeRect(0,0,c.width,c.height); }
+      g.textAlign = 'center';
+      g.fillStyle = '#ffd76a'; g.font = `900 ${fs*0.62}px "Microsoft YaHei", sans-serif`;
+      g.fillText(l1, c.width/2, pad + fs*0.62);
+      g.fillStyle = '#ff5d73'; g.font = `900 ${fs}px "Microsoft YaHei", sans-serif`;
+      g.shadowColor = '#ff2d55'; g.shadowBlur = 18;
+      g.fillText(l2, c.width/2, pad + fs*1.9);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const sp2 = new THREE.Sprite(new THREE.SpriteMaterial({map: tex, depthTest: false, transparent: true}));
+      sp2.userData.bw = c.width*0.24; sp2.userData.bh = c.height*0.24;
+      sp2.scale.set(sp2.userData.bw, sp2.userData.bh, 1);
+      ALL_SPRITES.push(sp2);
+      return sp2;
+    })();
+    banner.position.set(rx, z0 + rh + 34, rz);
+    roomGroup.add(banner);
+    // 地面脉冲光环
+    window.__rings = [];
+    for (let k = 0; k < 3; k++){
+      const rg = new THREE.RingGeometry(4, 5.2, 40);
+      const rm2 = new THREE.MeshBasicMaterial({color: 0xff4d6d, transparent: true, opacity: 0.5,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide});
+      const ring = new THREE.Mesh(rg, rm2);
+      ring.rotation.x = -Math.PI/2;
+      ring.position.set(rx, 1.0, rz);
+      ring.userData.phase = k / 3;
+      roomGroup.add(ring);
+      window.__rings.push(ring);
+    }
+    window.__rings_xz = [rx, rz];
+    window.__room428 = {x: bx, y: by};
+  }
+}
+scene.add(roomGroup);
+
+/* ---------- 档案面板 ---------- */
+const CAT_LABEL = {};
+for (const k in CATS) CAT_LABEL[k] = CATS[k].label;
+function showProfile(i){
+  const m = meta[i];
+  const ic = m.cat.ic, lbl = m.name ? m.name : '未命名建筑';
+  const badges = [`<span class="badge">${m.cat.label}</span>`,
+    `<span class="badge">OSM 真实数据</span>`];
+  if (m.name && m.name.includes('第四学生公寓')){
+    badges.push(`<span class="badge gold">薄肌俱乐部驻地</span>`);
+  }
+  $('profile').innerHTML = `
+    <div class="ph"><div class="ic">${ic}</div><h2>${lbl}</h2></div>
+    <div class="desc">${m.name ? '基于 OpenStreetMap 真实轮廓与卫星影像校准的 1:1 建筑模型。' : '依据 OSM 路网走向程序化生成的街区建筑。'}</div>
+    <div class="sgrid">
+      <div class="scell"><div class="v">${m.h}<small>m</small></div><div class="k">建筑高度</div></div>
+      <div class="scell"><div class="v">${m.lv}<small>层</small></div><div class="k">楼层规模</div></div>
+      <div class="scell"><div class="v">${m.area}<small>㎡</small></div><div class="k">占地面积</div></div>
+      <div class="scell"><div class="v">#${i+1}</div><div class="k">建筑编号</div></div>
+    </div>
+    <div class="badges">${badges.join('')}</div>`;
+}
+
+/* ---------- 建筑索引树 ---------- */
+const named = [];
+D.buildings.forEach((b, i) => { if (b.name) named.push({i: i, name: b.name, cat: catOf(b.name), h: meta[i].h}); });
+const tree = $('tree');
+function renderTree(filter){
+  const cats = {};
+  named.forEach(it => {
+    if (filter && !it.name.toLowerCase().includes(filter.toLowerCase())) return;
+    (cats[it.cat.label] = cats[it.cat.label] || []).push(it);
+  });
+  tree.innerHTML = '';
+  for (const lbl in cats){
+    const cap = document.createElement('div');
+    cap.className = 'tree-cat'; cap.textContent = lbl;
+    tree.appendChild(cap);
+    cats[lbl].forEach(it => {
+      const div = document.createElement('div');
+      div.className = 'tree-item';
+      const is428 = it.name.includes('第四学生公寓');
+      div.innerHTML = `<span class="sw" style="background:#${it.cat.wall.toString(16).padStart(6,'0')};color:var(--cyan)"></span>
+        <span class="n">${it.name}</span><span class="h">${it.h}m</span>`;
+      div.onclick = () => selectBuilding(it.i);
+      tree.appendChild(div);
+    });
+  }
+  if (!tree.children.length){
+    tree.innerHTML = '<div style="padding:14px;color:var(--sub);font-size:12px;">无匹配建筑</div>';
+  }
+}
+renderTree('');
+$('treeSearch').addEventListener('input', e => renderTree(e.target.value.trim()));
+
+/* ---------- 选择 / 飞行 ---------- */
+let selectedEdges = null;
+function clearSelect(){
+  if (selectedEdges){ scene.remove(selectedEdges); selectedEdges.geometry.dispose(); selectedEdges.material.dispose(); selectedEdges = null; }
+}
+function highlightBuilding(i, color){
+  clearSelect();
+  const ring = D.buildings[i].ring, h = meta[i].h;
+  const ep = [];
+  for (let k = 0; k < ring.length; k++){
+    const p = ring[k], q = ring[(k+1)%ring.length];
+    const [px, pz] = PX(p[0], p[1]);
+    const [qx, qz] = PX(q[0], q[1]);
+    ep.push(px,0,pz, qx,0,qz, px,h,pz, qx,h,qz);
+    ep.push(px,0,pz, px,h,pz, qx,0,qz, qx,h,qz);
+  }
+  const eg = new THREE.BufferGeometry();
+  eg.setAttribute('position', new THREE.Float32BufferAttribute(ep, 3));
+  selectedEdges = new THREE.LineSegments(eg, new THREE.LineBasicMaterial({color: color || 0x27d8ff}));
+  scene.add(selectedEdges);
+}
+function flyTo(px, pz, h, dist){
+  const target = new THREE.Vector3(px, h*0.4, pz);
+  const off = new THREE.Vector3(dist*0.7, dist*0.62, dist*0.7);
+  flyTarget = {pos: target.clone().add(off), tgt: target, t: 0,
+    fromP: camera.position.clone(), fromT: controls.target.clone()};
+}
+let flyTarget = null;
+
+function selectBuilding(i){
+  const m = meta[i];
+  showProfile(i);
+  highlightBuilding(i);
+  const [px, pz] = PX(m.cx, m.cy);
+  flyTo(px, pz, m.h, Math.max(140, Math.sqrt(m.area)*4));
+  document.querySelectorAll('.tree-item.active').forEach(el => el.classList.remove('active'));
+  // 标记树中激活项
+  document.querySelectorAll('.tree-item').forEach(el => {
+    if (el.textContent.includes(m.name || '')) el.classList.add('active');
+  });
+}
+
+/* ---------- 悬停 / 点击拾取 ---------- */
+const ray = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+let hoverBid = -1, hoverEdges = null;
+const tip = $('tip');
+
+function pick(e){
+  mouse.x = (e.clientX / innerWidth) * 2 - 1;
+  mouse.y = -(e.clientY / innerHeight) * 2 + 1;
+  ray.setFromCamera(mouse, camera);
+  const roomHit = roomMesh ? ray.intersectObject(roomMesh)[0] : null;
+  const hit = ray.intersectObject(buildingsMesh)[0];
+  if (roomHit && (!hit || roomHit.distance < hit.distance)) return {room: true};
+  return hit ? {fi: hit.faceIndex} : null;
+}
+function clearHover(){
+  if (hoverEdges){ scene.remove(hoverEdges); hoverEdges.geometry.dispose(); hoverEdges.material.dispose(); hoverEdges = null; }
+  hoverBid = -1; tip.style.display = 'none';
+}
+renderer.domElement.addEventListener('pointermove', e => {
+  const r = pick(e);
+  if (!r){ clearHover(); return; }
+  if (r.room){
+    tip.textContent = '428 寝室 · 薄肌俱乐部部长 Leo';
+    tip.style.display = 'block';
+    tip.style.left = (e.clientX + 14) + 'px';
+    tip.style.top = (e.clientY + 10) + 'px';
+    return;
+  }
+  const b = bid[r.fi*3];
+  if (b !== hoverBid){
+    clearHover();
+    hoverBid = b;
+    const m = meta[b];
+    tip.textContent = m.name || `建筑 #${b+1} · 点击查看档案`;
+    tip.style.display = 'block';
+  }
+  tip.style.left = (e.clientX + 14) + 'px';
+  tip.style.top = (e.clientY + 10) + 'px';
+});
+renderer.domElement.addEventListener('pointerleave', clearHover);
+renderer.domElement.addEventListener('click', e => {
+  const r = pick(e);
+  if (!r) return;
+  if (r.room){ show428(); return; }
+  selectBuilding(bid[r.fi*3]);
+});
+
+function show428(){
+  const rm = window.__room428;
+  if (rm){
+    const [px, pz] = PX(rm.x, rm.y);
+    flyTo(px, pz, 12.8, 120);
+  }
+  highlightBuilding(D.buildings.findIndex(b => b.name === '第四学生公寓'), 0xff4d6d);
+  $('profile').innerHTML = `
+    <div class="ph"><div class="ic">💪</div><h2>第四学生公寓 · 428</h2></div>
+    <div class="desc">四层左数第二间，面向第五公寓。这里是<b style="color:var(--red)">长春师范大学薄肌俱乐部部长 Leo</b> 的寝室——每天深夜，杠铃的咆哮从这扇窗传出。</div>
+    <div class="sgrid">
+      <div class="scell"><div class="v">428</div><div class="k">寝室编号</div></div>
+      <div class="scell"><div class="v">4<small>层</small></div><div class="k">所在楼层</div></div>
+      <div class="scell"><div class="v">2<small>间朝向</small></div><div class="k">左数第二间</div></div>
+      <div class="scell"><div class="v">Leo</div><div class="k">俱乐部部长</div></div>
+    </div>
+    <div class="badges">
+      <span class="badge gold">薄肌俱乐部总部</span>
+      <span class="badge">面向第五公寓</span>
+      <span class="badge gold">标注点亮</span>
+    </div>`;
+}
+
+/* ---------- 按钮 / 开关 ---------- */
+$('btnHome').onclick = () => {
+  flyTarget = {pos: homePos.clone(), tgt: homeTarget.clone(), t: 0,
+    fromP: camera.position.clone(), fromT: controls.target.clone()};
+};
+$('btnTop').onclick = () => {
+  const c = controls.target.clone();
+  flyTarget = {pos: new THREE.Vector3(c.x + 40, 2350, c.z + 40), tgt: c, t: 0,
+    fromP: camera.position.clone(), fromT: controls.target.clone()};
+};
+$('btn428').onclick = show428;
+
+let night = false;
+$('tglNight').onclick = function(){
+  night = !night;
+  this.classList.toggle('on', night);
+  if (night){
+    scene.background.set(0x0a0e1a); scene.fog.color.set(0x0a0e1a);
+    hemi.intensity = 0.25; hemi.color.set(0x9db6dd); hemi.groundColor.set(0x1a2233);
+    sun.intensity = 0.3;
+    bMat.emissiveIntensity = 1.35; bMat.emissive = new THREE.Color(0xffb45e);
+    roadMat.color.set(0x232838); roadMatMajor.color.set(0x2c3344);
+    greenMat.color.set(0x1c3a28); ground.material.color.set(0x10141f);
+    waterMat.color.set(0x1a3a52);
+    renderer.toneMappingExposure = 1.0;
+  } else {
+    scene.background.set(0xcfe2f4); scene.fog.color.set(0xcfe2f4);
+    hemi.intensity = 1.15; hemi.color.set(0xeaf2ff); hemi.groundColor.set(0x9aa88f);
+    sun.intensity = 2.6;
+    bMat.emissiveIntensity = 0.0;
+    roadMat.color.set(0xc3c8cf); roadMatMajor.color.set(0xaeb6c0);
+    greenMat.color.set(0x8fce7e); ground.material.color.set(0xe3e6da);
+    waterMat.color.set(0x8ec7e8);
+    renderer.toneMappingExposure = 1.08;
+  }
+};
+$('tglLabel').onclick = function(){
+  labelGroup.visible = !labelGroup.visible;
+  this.classList.toggle('on', labelGroup.visible);
+};
+$('tglRotate').onclick = function(){
+  controls.autoRotate = !controls.autoRotate;
+  this.classList.toggle('on', controls.autoRotate);
+};
+
+/* ---------- 默认档案（全校总览） ---------- */
+const S = D.stats;
+$('profile').innerHTML = `
+  <div class="ph"><div class="ic">🎓</div><h2>长春师范大学</h2></div>
+  <div class="desc">基于 OpenStreetMap 真实轮廓 + ArcGIS 高清影像校准的 1:1 校园数字孪生。点击任意建筑或从左侧索引查看建筑档案。</div>
+  <div class="sgrid">
+    <div class="scell"><div class="v">${S.buildings}</div><div class="k">建模建筑</div></div>
+    <div class="scell"><div class="v">${S.named}</div><div class="k">标注楼名</div></div>
+    <div class="scell"><div class="v">${S.maxH}<small>m</small></div><div class="k">最高建筑</div></div>
+    <div class="scell"><div class="v">${(S.greenArea/10000).toFixed(1)}<small>万㎡</small></div><div class="k">绿地面积</div></div>
+  </div>
+  <div class="badges">
+    <span class="badge">OSM 真实轮廓</span>
+    <span class="badge">GCJ-02 纠偏</span>
+    <span class="badge">ArcGIS 影像对齐</span>
+    <span class="badge gold">428 寝室已标注</span>
+  </div>`;
+
+/* ---------- 开场飞入 + 循环 ---------- */
+let introT = 0, introDone = false;
+const introFrom = new THREE.Vector3(3400, 3000, 3200);
+camera.position.copy(introFrom);
+renderer.domElement.addEventListener('pointerdown', () => introDone = true, {once: true});
+renderer.domElement.addEventListener('wheel', () => introDone = true, {once: true});
+
+const clock = new THREE.Clock();
+let fpsN = 0, fpsT = 0;
+function ease(t){ return 1 - Math.pow(1-t, 3); }
+function animate(){
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.1);
+  fpsN++; fpsT += dt;
+  if (fpsT >= 0.5){ $('fps').textContent = Math.round(fpsN/fpsT); fpsN = 0; fpsT = 0; }
+  if (!introDone){
+    introT += dt / 3.2;
+    if (introT >= 1){ introT = 1; introDone = true; }
+    camera.position.lerpVectors(introFrom, homePos, ease(introT));
+  }
+  if (flyTarget){
+    flyTarget.t += dt / 1.3;
+    if (flyTarget.t >= 1){ flyTarget.t = 1; }
+    const k = ease(flyTarget.t);
+    camera.position.lerpVectors(flyTarget.fromP, flyTarget.pos, k);
+    controls.target.lerpVectors(flyTarget.fromT, flyTarget.tgt, k);
+    if (flyTarget.t >= 1) flyTarget = null;
+  }
+  if (beaconMesh){
+    beaconMesh.material.opacity = 0.16 + Math.sin(clock.elapsedTime * 2.4) * 0.1;
+    beaconMesh.rotation.y += dt * 0.8;
+  }
+  if (roomMesh){
+    const s = 1 + Math.sin(clock.elapsedTime * 3) * 0.05;
+    roomMesh.scale.setScalar(s);
+  }
+  if (window.__rings){
+    window.__rings.forEach(ring => {
+      const t = (clock.elapsedTime * 0.5 + ring.userData.phase) % 1;
+      const s = 1 + t * 7;
+      ring.scale.setScalar(s);
+      ring.material.opacity = 0.55 * (1 - t);
+    });
+  }
+  // 标签距离自适应：近处缩小避免糊脸
+  ALL_SPRITES.forEach(sp => {
+    const d = camera.position.distanceTo(sp.position);
+    const k = Math.min(1.5, Math.max(0.2, d / 900));
+    sp.scale.set(sp.userData.bw * k, sp.userData.bh * k, 1);
+  });
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+/* ---------- 开机画面 ---------- */
+const boot = $('boot');
+boot.addEventListener('click', () => {
+  boot.classList.add('gone');
+  setTimeout(() => boot.remove(), 750);
+});
+setTimeout(() => { if (boot.parentNode){ boot.classList.add('gone'); setTimeout(() => boot.remove(), 750); } }, 2600);
+</script>
+</body>
+</html>
