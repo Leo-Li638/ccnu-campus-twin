@@ -1,0 +1,27 @@
+{
+  "campus": "长春师范大学长吉校区",
+  "updated": "2026-12-28",
+  "references": [
+    {"id": "ref-gate", "building": "南门/正门", "url": "https://www.ccsfu.edu.cn/xxgk/xyfg.htm", "localPath": "reference/changji/raw/gate.jpg", "sourceType": "official", "title": "长吉校区正门（官网校园风光页）", "licenseNote": "校方公开发布，仅作颜色/形态参考", "usableForColor": true, "confidence": "high",
+     "findings": "碑式校门：叠层蘑菇石(冷灰花岗岩，受光#A5A7A9/阴影#636D77)，中部米黄碑墙#D8D5C9，黑色书法校名+黑色英文，碑前红黄花坛。无门洞柱墩牌楼结构。'暖金校名/厚柱墩门洞'为概念描述，与实拍不符。"},
+    {"id": "ref-axis", "building": "求索大道", "url": "https://www.ccsfu.edu.cn/xxgk/xyfg.htm", "localPath": "reference/changji/raw/axis.jpg", "sourceType": "official", "usableForColor": true, "confidence": "high",
+     "findings": "松树 #737F5A(受光)/#51533E(背光)，路面深灰，天空 #9FC8E4"},
+    {"id": "ref-newlib", "building": "新图书馆", "url": "https://www.ccsfu.edu.cn/xxgk/xyfg.htm", "localPath": "reference/changji/raw/newlib1.jpg", "sourceType": "official", "usableForColor": true, "confidence": "high",
+     "findings": "浅灰白高层塔楼 + 底部蓝灰玻璃裙楼(#01609F/#3B84B2 反光) + 石砌裙房。'弧形红棕色'叙述与官网实拍不符——红棕描述标记 rejectReason: 叙事来源未证实，可能为他校/概念图。"},
+    {"id": "ref-lake", "building": "人工湖(翠柳湖)", "url": "https://www.ccsfu.edu.cn/xxgk/xyfg.htm", "localPath": "reference/changji/raw/lake.jpg", "sourceType": "official", "usableForColor": true, "confidence": "medium",
+     "findings": "湖面 #7DAAE3/#9DCCFC(晴) /#1C2331(背光)，岸石 #7F7767"},
+    {"id": "ref-gym", "building": "体育馆", "url": "https://www.ccsfu.edu.cn/xxgk/xyfg.htm", "localPath": "reference/changji/raw/gym.jpg", "sourceType": "official", "usableForColor": true, "confidence": "medium",
+     "findings": "弧形屋面浅灰蓝 #8E9EBD/#AEBACB，绿树环绕 #415F38"},
+    {"id": "ref-dorm", "building": "学生宿舍", "url": "https://www.ccsfu.edu.cn/xxgk/xyfg.htm", "localPath": "reference/changji/raw/dorm.jpg", "sourceType": "official", "usableForColor": true, "confidence": "medium",
+     "findings": "楼体暖灰 #909E8F/#767560，窗面深，绿化 #B2BE77——各楼色彩差异需逐楼实测"},
+    {"id": "ref-teach", "building": "教学综合楼", "url": "https://www.ccsfu.edu.cn/xxgk/xyfg.htm", "localPath": "reference/changji/raw/teach.jpg", "sourceType": "official", "usableForColor": true, "confidence": "high",
+     "findings": "蓝玻璃幕墙 #4478B6/#3F8ACD + 深色框 #2C3752——注意：新校区部分教学楼确为玻璃幕墙，与'不得玻璃盒'的旧图书馆叙述需区分建筑"},
+    {"id": "ref-oldlib", "building": "旧图书馆/一期(砖红檐+淡黄墙)", "localPath": null, "sourceType": "photo", "usableForColor": false, "confidence": "low",
+     "rejectReason": "官网风光页该建筑图未提取到独立 URL；砖红檐+淡黄墙组合来自公开图文叙述，待人工提供实拍"},
+    {"id": "ref-hongyi", "building": "弘毅堂", "localPath": null, "sourceType": null, "usableForColor": false, "confidence": "low",
+     "rejectReason": "未找到可抓取实拍；颜色沿用叙述(暖白+红棕檐)，待实测"},
+    {"id": "ref-dunpin", "building": "敦品楼", "localPath": null, "sourceType": null, "usableForColor": false, "confidence": "low",
+     "rejectReason": "未找到可抓取实拍；黄白相间为校友口述，待实测"}
+  ],
+  "auto_reject_rules": ["明显滤镜", "过曝", "遮挡主体", "分辨率过低", "水印覆盖关键色", "非长吉校区", "AI 生成图", "概念效果图冒充现状"]
+}

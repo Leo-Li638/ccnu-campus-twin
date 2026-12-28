@@ -239,12 +239,12 @@ const FLAGS = {
 
 /* ---------- 长吉校区颜色锚点（详见 color-anchors.json，置信度标注） ---------- */
 const ANCHOR_OVERRIDES = {
-  '新图书馆':  {wall: 0xa8563e, roof: 0x7c3a2c},  // 弧形红棕（confidence: medium，待实测）
+  '新图书馆':  {wall: 0xccd0d2, roof: 0x5e88a8},  // 官网实拍：浅灰白塔楼 + 蓝玻璃裙楼（红棕弧形叙述与实拍不符，已弃用）
+  '体育馆':    {wall: 0xe8ecef, roof: 0x9aa8b8},  // 弧形屋面浅灰蓝（实拍取样 #8E9EBD）
   '图书馆':    {wall: 0xf0e2c4, roof: 0xa8554a},  // 旧图书馆：淡黄墙 + 砖红檐
   '主楼':      {wall: 0xf2e6ce, roof: 0xb05a48},  // 一期风格延续：米黄墙 + 砖红檐
   '敦品楼':    {wall: 0xf5d878, roof: 0xe8e2d2},  // 黄白相间
   '弘毅堂':    {wall: 0xefe6d0, roof: 0x9a5040},  // 文艺范食堂：暖白 + 红棕檐
-  '体育馆':    {wall: 0xe8ecef, roof: 0x9aa8b4},  // 浅色弧形檐
   '文科楼':    {wall: 0xf0e2c4, roof: 0xa8554a},  // 一期同款：砖红檐 + 淡黄墙
   '理科楼':    {wall: 0xeee8d8, roof: 0xa8554a},
   '长师会堂':  {wall: 0xf2e6ce, roof: 0xb05a48},
@@ -584,11 +584,11 @@ let gatePos = null;
   const [bx, bz] = PX(gx, gy);
 
   const gateGroup = new THREE.Group();
-  // 石材基色：暖灰（非纯白非深黑），层间色差模拟叠层接缝
-  const STONE = 0xc9bda6;
+  // 石材基色：官网实拍取样（受光 #A5A7A9 / 阴影 #636D77）—— 冷灰花岗岩蘑菇石
+  const STONE = 0x9fa2a4;
   function stoneMat(){
     const c = new THREE.Color(STONE);
-    c.offsetHSL((Math.random()-0.5)*0.015, 0.02, (Math.random()-0.5)*0.11);
+    c.offsetHSL((Math.random()-0.5)*0.02, 0.005, (Math.random()-0.5)*0.16);
     const m = new THREE.MeshToonMaterial({color: c, gradientMap: GRAD});
     return m;
   }
@@ -634,16 +634,17 @@ let gatePos = null;
   const belt = new THREE.Mesh(new THREE.BoxGeometry(61, 0.8, 5.0), beltM);
   belt.position.set(0, 12.6, 0);
   gateGroup.add(belt);
-  // 校名石：暖金色大字
+  // 校名碑墙：米黄底（实拍 #D8D5C9）+ 黑色书法大字（实拍为黑字，金色为概念方案）
   const nameC = document.createElement('canvas'); nameC.width = 768; nameC.height = 128;
   const ng = nameC.getContext('2d');
-  ng.fillStyle = '#8a7d64'; ng.fillRect(0, 0, 768, 128);
-  ng.strokeStyle = '#6e6350'; ng.lineWidth = 8; ng.strokeRect(8, 8, 752, 112);
-  ng.fillStyle = '#eec86a';
-  ng.shadowColor = '#a87818'; ng.shadowBlur = 14;
-  ng.font = '900 86px "Microsoft YaHei", sans-serif';
+  ng.fillStyle = '#d8d5c9'; ng.fillRect(0, 0, 768, 128);
+  ng.strokeStyle = '#b8b4a4'; ng.lineWidth = 8; ng.strokeRect(8, 8, 752, 112);
+  ng.fillStyle = '#22221e';
+  ng.font = '900 84px "STKaiti", "KaiTi", "Microsoft YaHei", sans-serif';
   ng.textAlign = 'center'; ng.textBaseline = 'middle';
-  ng.fillText('长 春 师 范 大 学', 384, 68);
+  ng.fillText('長 春 師 範 大 學', 384, 56);
+  ng.font = 'bold 26px "Microsoft YaHei", sans-serif';
+  ng.fillText('CHANGCHUN NORMAL UNIVERSITY', 384, 106);
   const nameTex = new THREE.CanvasTexture(nameC); nameTex.colorSpace = THREE.SRGBColorSpace;
   const nameStone = new THREE.Mesh(new THREE.BoxGeometry(22, 3.6, 1.0), [
     stoneMat(), stoneMat(), stoneMat(), stoneMat(),
