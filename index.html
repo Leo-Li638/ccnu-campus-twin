@@ -114,6 +114,21 @@ canvas{display:block;}
 #tip{position:absolute;z-index:30;pointer-events:none;display:none;padding:4px 10px;font-size:12px;
   background:rgba(7,12,24,.94);color:#fff;border:1px solid var(--border);border-radius:6px;white-space:nowrap;}
 
+#fragHud{position:absolute;z-index:25;left:50%;top:62px;transform:translateX(-50%);display:none;
+  background:rgba(7,12,24,.92);border:1px solid rgba(255,212,120,.55);border-radius:9px;
+  padding:6px 14px;font-size:13px;color:#ffd76a;letter-spacing:1px;box-shadow:0 0 14px rgba(255,212,120,.15);}
+#fragHud b{color:#fff;font-size:15px;}
+#fragDots{margin-left:8px;}
+#fragDots i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-left:4px;opacity:.28;transform:rotate(45deg);}
+#fragDots i.got{opacity:1;box-shadow:0 0 6px currentColor;}
+.vbar{position:absolute;z-index:45;top:0;bottom:0;display:none;background:#05070c;}
+body.vbar #vbarL,body.vbar #vbarR{display:block;}
+body.photo .tc-left,body.photo .tc-right,body.photo #topbar,body.photo #bottombar,
+body.photo #mmWrap,body.photo #roamHint,body.photo #fragHud{display:none !important;}
+#calibTip{position:absolute;z-index:46;left:50%;bottom:18px;transform:translateX(-50%);display:none;
+  font-size:11px;color:#fff;background:rgba(7,12,24,.85);border:1px solid var(--border);
+  padding:6px 12px;border-radius:7px;letter-spacing:1px;}
+
 #boot{position:absolute;inset:0;z-index:50;display:grid;place-items:center;cursor:pointer;
   background:radial-gradient(ellipse at 50% 42%,#0d1830 0%,#060a14 72%);transition:opacity .7s;}
 #boot.gone{opacity:0;pointer-events:none;}
@@ -168,11 +183,16 @@ canvas{display:block;}
 
 <div id="bottombar">
   <button id="btnRoam" type="button">🎮 漫游模式</button>
+  <button id="btnVert" type="button">📱 竖屏 9:16</button>
+  <button id="btnPhoto" type="button">📷 拍照分享</button>
   <button id="btnHome" type="button">⟲ 重置视角</button>
-  <button id="btnTop" type="button">▣ 全景俯视</button>
   <button id="btn428" type="button" class="hot">📍 428 寝室 · Leo</button>
-  <span class="hint" id="modeHint">左键旋转 · 滚轮缩放 · 右键平移 · 点击建筑查看档案</span>
+  <span class="hint" id="modeHint">左键旋转 · 滚轮缩放 · 点击建筑查看档案</span>
 </div>
+
+<div id="fragHud">校徽碎片 <b id="fragN">0</b>/8<span id="fragDots"></span></div>
+<div id="calibTip"></div>
+<div class="vbar" id="vbarL"></div><div class="vbar" id="vbarR"></div>
 
 <div id="roamHint"><b>WASD</b> 移动 · <b>Shift</b> 疾跑 · <b>空格</b> 跳跃 · <b>鼠标拖动</b> 转视角 · 滚轮缩放 · 按 <b>M</b> 或再点按钮返回沙盘</div>
 
@@ -208,8 +228,30 @@ const D = window.CAMPUS;
 const PX = (x, y) => [x, -y];
 const $ = id => document.getElementById(id);
 
+/* ---------- 功能开关 ---------- */
+const FLAGS = {
+  ENABLE_UE_STREAMING: false,      // UE5 Pixel Streaming 未部署，不得声称已集成
+  ENABLE_WEB_FALLBACK: true,
+  ENABLE_VERTICAL_MODE: true,
+  ENABLE_COLOR_AUDIT: true,
+  ENABLE_CHANGJI_ONLY: true,
+};
+
+/* ---------- 长吉校区颜色锚点（详见 color-anchors.json，置信度标注） ---------- */
+const ANCHOR_OVERRIDES = {
+  '新图书馆':  {wall: 0xa8563e, roof: 0x7c3a2c},  // 弧形红棕（confidence: medium，待实测）
+  '图书馆':    {wall: 0xf0e2c4, roof: 0xa8554a},  // 旧图书馆：淡黄墙 + 砖红檐
+  '主楼':      {wall: 0xf2e6ce, roof: 0xb05a48},  // 一期风格延续：米黄墙 + 砖红檐
+  '敦品楼':    {wall: 0xf5d878, roof: 0xe8e2d2},  // 黄白相间
+  '弘毅堂':    {wall: 0xefe6d0, roof: 0x9a5040},  // 文艺范食堂：暖白 + 红棕檐
+  '体育馆':    {wall: 0xe8ecef, roof: 0x9aa8b4},  // 浅色弧形檐
+  '文科楼':    {wall: 0xf0e2c4, roof: 0xa8554a},  // 一期同款：砖红檐 + 淡黄墙
+  '理科楼':    {wall: 0xeee8d8, roof: 0xa8554a},
+  '长师会堂':  {wall: 0xf2e6ce, roof: 0xb05a48},
+};
+
 /* ---------- 渲染器（原神风：描边卡通渲染） ---------- */
-const renderer = new THREE.WebGLRenderer({antialias:true});
+const renderer = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
@@ -316,8 +358,9 @@ const bboxes = [];   // 漫游碰撞用
 D.buildings.forEach((b, i) => {
   const ring = b.ring, h = b.h;
   const cat = catOf(b.name);
-  const tint = new THREE.Color(cat.wall);
-  const roofTint = new THREE.Color(cat.roof);
+  const ov = ANCHOR_OVERRIDES[b.name];
+  const tint = new THREE.Color(ov ? ov.wall : cat.wall);
+  const roofTint = new THREE.Color(ov ? ov.roof : cat.roof);
   const n = ring.length;
   let per = 0;
   const arc = [0];
@@ -449,6 +492,61 @@ D.greens.forEach(ring => {
 const waterMat = new THREE.MeshToonMaterial({color: 0x6cc4ea, gradientMap: GRAD});
 D.water.forEach(ring => scene.add(new THREE.Mesh(polyGeo(ring, 0.2), waterMat)));
 
+/* ---------- 翠柳湖景观：喷泉 + 大石块 + 木头柱子 ---------- */
+let fountainJet = null;
+{
+  const iMain = D.buildings.findIndex(b => b.name === '主楼');
+  if (iMain >= 0 && D.water.length){
+    const mMain = meta[iMain];
+    let best = null, bd = 1e9;
+    D.water.forEach(ring => {
+      const cx = ring.reduce((s,p)=>s+p[0],0)/ring.length;
+      const cy = ring.reduce((s,p)=>s+p[1],0)/ring.length;
+      const d = Math.hypot(cx - mMain.cx, cy - mMain.cy);
+      if (d < bd){ bd = d; best = {cx: cx, cy: cy}; }
+    });
+    if (best && bd < 500){
+      const [lx, lz] = PX(best.cx, best.cy);
+      const lakeG = new THREE.Group();
+      // 喷泉
+      const basin = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 5.2, 1.4, 18),
+        new THREE.MeshToonMaterial({color: 0xd8d2c4, gradientMap: GRAD}));
+      basin.position.set(lx, 0.8, lz);
+      basin.castShadow = true;
+      lakeG.add(basin);
+      const column = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.0, 3.2, 10),
+        basin.material);
+      column.position.set(lx, 2.8, lz);
+      lakeG.add(column);
+      fountainJet = new THREE.Mesh(new THREE.ConeGeometry(1.8, 7, 10),
+        new THREE.MeshBasicMaterial({color: 0xbfe6ff, transparent: true, opacity: 0.55,
+          blending: THREE.AdditiveBlending, depthWrite: false}));
+      fountainJet.position.set(lx, 6.6, lz);
+      lakeG.add(fountainJet);
+      // 大石块 ×6
+      const rockM = new THREE.MeshToonMaterial({color: 0x9a948a, gradientMap: GRAD});
+      for (let k = 0; k < 6; k++){
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.4 + Math.random()*1.8, 0), rockM);
+        const a = k / 6 * Math.PI * 2 + Math.random() * 0.5;
+        rock.position.set(lx + Math.cos(a) * (12 + Math.random()*8), 0.9, lz + Math.sin(a) * (12 + Math.random()*8));
+        rock.rotation.set(Math.random(), Math.random()*3, Math.random());
+        rock.castShadow = true;
+        lakeG.add(rock);
+      }
+      // 木头柱子 ×6
+      const postM = new THREE.MeshToonMaterial({color: 0x6e4f2e, gradientMap: GRAD});
+      for (let k = 0; k < 6; k++){
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 4.2, 6), postM);
+        post.position.set(lx + Math.cos(k/6*Math.PI*2) * 20, 2.1, lz + Math.sin(k/6*Math.PI*2) * 20);
+        post.castShadow = true;
+        lakeG.add(post);
+      }
+      scene.add(lakeG);
+      window.__lake = best;
+    }
+  }
+}
+
 /* ---------- 树 ---------- */
 if (D.trees.length){
   const trunkG = new THREE.CylinderGeometry(0.35, 0.5, 3, 5);
@@ -474,50 +572,113 @@ if (D.trees.length){
   scene.add(t1); scene.add(t2);
 }
 
-/* ---------- 南门（校园南侧主入口） ---------- */
+/* ---------- 南门（叠层石材复原：暖灰石材 + 厚柱墩 + 暖金校名石） ---------- */
 let gatePos = null;
 {
   // 找校区建筑的最南端（y 最小，取中位数附近的 x）
-  const ys = meta.map(m => m.cy).sort((a,b)=>a-b);
   const southY = Math.min(...meta.map(m => m.cy));
   const xs = meta.filter(m => m.cy < southY + 300).map(m => m.cx).sort((a,b)=>a-b);
   const gx = xs[Math.floor(xs.length/2)] || 0;
   const gy = southY - 60;
   gatePos = {x: gx, y: gy};
-  const gMat = new THREE.MeshToonMaterial({color: 0xf2ead8, gradientMap: GRAD});
-  const rMatG = new THREE.MeshToonMaterial({color: 0xb0503e, gradientMap: GRAD});
   const [bx, bz] = PX(gx, gy);
-  // 两个门柱
-  [-13, 13].forEach(off => {
-    const pillar = new THREE.Mesh(new THREE.BoxGeometry(4, 14, 4), gMat);
-    pillar.position.set(bx + off, 7, bz);
-    pillar.castShadow = true;
-    scene.add(pillar);
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(5, 1.6, 5), rMatG);
-    cap.position.set(bx + off, 14.8, bz);
-    scene.add(cap);
+
+  const gateGroup = new THREE.Group();
+  // 石材基色：暖灰（非纯白非深黑），层间色差模拟叠层接缝
+  const STONE = 0xc9bda6;
+  function stoneMat(){
+    const c = new THREE.Color(STONE);
+    c.offsetHSL((Math.random()-0.5)*0.015, 0.02, (Math.random()-0.5)*0.11);
+    const m = new THREE.MeshToonMaterial({color: c, gradientMap: GRAD});
+    return m;
+  }
+  // 叠层石墙：x0..x1 区间，y0..y1 高度，逐块石料错缝堆叠
+  function layeredWall(x0, x1, y0, y1, depth){
+    const W = x1 - x0, H = y1 - y0;
+    const layerH = 1.35, slabW = 4.6;
+    const rows = Math.max(1, Math.round(H / layerH));
+    const cols = Math.max(1, Math.round(W / slabW));
+    for (let r = 0; r < rows; r++){
+      const yy = y0 + H * (r + 0.5) / rows;
+      const hh = H / rows * 0.9;
+      const rowOff = (r % 2) * 0.5 * W / cols;   // 错缝
+      for (let c2 = 0; c2 < cols; c2++){
+        const xx = x0 + W * (c2 + 0.5) / cols + (c2 === cols-1 ? 0 : rowOff * 0.3);
+        const ww = W / cols * 0.94;
+        const m = new THREE.Mesh(new THREE.BoxGeometry(ww, hh, depth), stoneMat());
+        m.position.set(xx, yy, 0);
+        m.castShadow = true; m.receiveShadow = true;
+        gateGroup.add(m);
+      }
+    }
+  }
+  // 布局（总宽 60m）：中央门洞(12m 宽 × 10m 高) + 两侧门洞(11m × 6.5m) + 四柱墩 + 两翼墙
+  layeredWall(-30, -23, 0, 12);      // 左翼墙
+  layeredWall(-23, -20, 0, 17);      // 左外柱塔（厚实收头）
+  layeredWall(-20, -9, 6.5, 12);     // 左门洞楣
+  layeredWall(-9, -6, 0, 12.5);      // 左内柱墩
+  layeredWall(-6, 6, 10, 16);        // 中央门楣（校名石位置）
+  layeredWall(6, 9, 0, 12.5);        // 右内柱墩
+  layeredWall(9, 20, 6.5, 12);       // 右门洞楣
+  layeredWall(20, 23, 0, 17);        // 右外柱塔
+  layeredWall(23, 30, 0, 12);        // 右翼墙
+  // 柱墩压顶石
+  [[-21.5,17.6],[21.5,17.6],[-7.5,13.1],[7.5,13.1]].forEach(([cx, cy]) => {
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.0, 5.4), stoneMat());
+    cap.position.set(cx, cy, 0);
+    cap.castShadow = true;
+    gateGroup.add(cap);
   });
-  // 门楣横梁
-  const beam = new THREE.Mesh(new THREE.BoxGeometry(34, 4.5, 3.5), gMat);
-  beam.position.set(bx, 15.5, bz);
-  beam.castShadow = true;
-  scene.add(beam);
-  const beamTop = new THREE.Mesh(new THREE.BoxGeometry(36, 1.2, 4.5), rMatG);
-  beamTop.position.set(bx, 18.4, bz);
-  scene.add(beamTop);
-  // 校名匾额
-  const c = document.createElement('canvas'); c.width = 512; c.height = 96;
-  const g2 = c.getContext('2d');
-  g2.fillStyle = '#1a2f5e'; g2.fillRect(0, 0, 512, 96);
-  g2.strokeStyle = '#d8b25c'; g2.lineWidth = 6; g2.strokeRect(6, 6, 500, 84);
-  g2.fillStyle = '#ffffff'; g2.font = 'bold 52px "Microsoft YaHei", sans-serif';
-  g2.textAlign = 'center'; g2.textBaseline = 'middle';
-  g2.fillText('长 春 师 范 大 学', 256, 52);
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-  const plate = new THREE.Mesh(new THREE.BoxGeometry(26, 4.5, 0.6),
-    [gMat, gMat, gMat, gMat, new THREE.MeshBasicMaterial({map: tex}), new THREE.MeshBasicMaterial({map: tex})]);
-  plate.position.set(bx, 15.5, bz - 2.1);
-  scene.add(plate);
+  // 楣线脚（砖红腰线，延续一期建筑语言）
+  const beltM = new THREE.MeshToonMaterial({color: 0xa8554a, gradientMap: GRAD});
+  const belt = new THREE.Mesh(new THREE.BoxGeometry(61, 0.8, 5.0), beltM);
+  belt.position.set(0, 12.6, 0);
+  gateGroup.add(belt);
+  // 校名石：暖金色大字
+  const nameC = document.createElement('canvas'); nameC.width = 768; nameC.height = 128;
+  const ng = nameC.getContext('2d');
+  ng.fillStyle = '#8a7d64'; ng.fillRect(0, 0, 768, 128);
+  ng.strokeStyle = '#6e6350'; ng.lineWidth = 8; ng.strokeRect(8, 8, 752, 112);
+  ng.fillStyle = '#eec86a';
+  ng.shadowColor = '#a87818'; ng.shadowBlur = 14;
+  ng.font = '900 86px "Microsoft YaHei", sans-serif';
+  ng.textAlign = 'center'; ng.textBaseline = 'middle';
+  ng.fillText('长 春 师 范 大 学', 384, 68);
+  const nameTex = new THREE.CanvasTexture(nameC); nameTex.colorSpace = THREE.SRGBColorSpace;
+  const nameStone = new THREE.Mesh(new THREE.BoxGeometry(22, 3.6, 1.0), [
+    stoneMat(), stoneMat(), stoneMat(), stoneMat(),
+    new THREE.MeshBasicMaterial({map: nameTex}),
+    stoneMat(),
+  ]);
+  nameStone.position.set(0, 13.0, -2.75);
+  gateGroup.add(nameStone);
+  gateGroup.position.set(bx, 0, bz);
+  scene.add(gateGroup);
+
+  /* 求索大道：64 棵松树（两排 × 32），轴线特征 */
+  const pineConeG = new THREE.ConeGeometry(2.0, 9, 7);
+  pineConeG.translate(0, 6.2, 0);
+  const pineTrunkG = new THREE.CylinderGeometry(0.3, 0.4, 2.2, 5);
+  pineTrunkG.translate(0, 1.1, 0);
+  const pineConeM = new THREE.MeshToonMaterial({color: 0x2f6b34, gradientMap: GRAD});
+  const pineTrunkM = new THREE.MeshToonMaterial({color: 0x5a4430, gradientMap: GRAD});
+  const pines1 = new THREE.InstancedMesh(pineConeG, pineConeM, 64);
+  const pines2 = new THREE.InstancedMesh(pineTrunkG, pineTrunkM, 64);
+  pines1.castShadow = true;
+  const M2 = new THREE.Matrix4(), Q2 = new THREE.Quaternion(), S2 = new THREE.Vector3(), P2 = new THREE.Vector3();
+  let pi = 0;
+  for (let side = -1; side <= 1; side += 2){
+    for (let k = 0; k < 32; k++){
+      const [px2, pz2] = PX(gx + side * 10.5, gy + 28 + k * 13);
+      const sc = 0.85 + Math.random() * 0.35;
+      P2.set(px2, 0, pz2); S2.set(sc, sc, sc);
+      M2.compose(P2, Q2, S2);
+      pines1.setMatrixAt(pi, M2);
+      pines2.setMatrixAt(pi, M2);
+      pi++;
+    }
+  }
+  scene.add(pines1); scene.add(pines2);
 }
 
 /* ---------- 楼名标签 ---------- */
@@ -808,14 +969,18 @@ function toggleRoam(on){
     playerState.y0 = 0; playerState.vy = 0;
     player.visible = true;
     camYaw = Math.PI; camPitch = 0.35; camDist = 16;
-    $('modeHint').textContent = '漫游模式：去小地图菱形标记处探索校园';
+    $('modeHint').textContent = '漫游模式：收集校徽碎片 · 探索长吉校区';
     POIS.forEach(p => p.visible = true);
+    FRAGS.forEach(f => { f.mesh.visible = !f.collected; });
+    $('fragHud').style.display = 'block';
   } else {
     player.visible = false;
     camera.position.copy(homePos);
     controls.target.copy(homeTarget);
     $('modeHint').textContent = '左键旋转 · 滚轮缩放 · 右键平移 · 点击建筑查看档案';
     POIS.forEach(p => p.visible = false);
+    FRAGS.forEach(f => { f.mesh.visible = false; });
+    $('fragHud').style.display = 'none';
   }
 }
 $('btnRoam').onclick = () => toggleRoam();
@@ -1080,12 +1245,9 @@ $('btnHome').onclick = () => {
   flyTarget = {pos: homePos.clone(), tgt: homeTarget.clone(), t: 0,
     fromP: camera.position.clone(), fromT: controls.target.clone()};
 };
-$('btnTop').onclick = () => {
-  if (roam) toggleRoam(false);
-  const c = controls.target.clone();
-  flyTarget = {pos: new THREE.Vector3(c.x + 40, 2350, c.z + 40), tgt: c, t: 0,
-    fromP: camera.position.clone(), fromT: controls.target.clone()};
-};
+$('btnTop') && ($('btnTop').onclick = null);   // 全景俯视已并入竖屏/拍照工作流，按需恢复
+if (!FLAGS.ENABLE_VERTICAL_MODE) $('btnVert').style.display = 'none';
+if (!FLAGS.ENABLE_COLOR_AUDIT) $('btnPhoto').style.display = 'none';
 $('btn428').onclick = show428;
 
 let night = false;
@@ -1113,6 +1275,96 @@ $('tglNight').onclick = function(){
 $('tglLabel').onclick = function(){
   labelGroup.visible = !labelGroup.visible;
   this.classList.toggle('on', labelGroup.visible);
+};
+
+/* ---------- 校徽碎片收集（长师四色：印章红/普鲁士蓝/土黄金/草茜绿） ---------- */
+const BADGE_COLORS = [0xc23a3a, 0x2b4a8c, 0xd8a13c, 0x5a8c3c];
+const BADGE_HEX = ['#c23a3a', '#2b4a8c', '#d8a13c', '#5a8c3c'];
+const FRAGS = [];
+{
+  function fragSpot(name, x, y){
+    const [px, pz] = PX(x, y);
+    const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(1.7, 0),
+      new THREE.MeshToonMaterial({color: BADGE_COLORS[FRAGS.length % 4], gradientMap: GRAD,
+        emissive: BADGE_COLORS[FRAGS.length % 4], emissiveIntensity: 0.5}));
+    mesh.position.set(px, 6, pz);
+    mesh.visible = false;   // 仅漫游模式可见
+    scene.add(mesh);
+    FRAGS.push({name: name, x: x, y: y, wx: px, wz: pz, mesh: mesh, collected: false});
+  }
+  fragSpot('南门', gatePos.x, gatePos.y + 12);
+  fragSpot('求索大道 · 松林', gatePos.x, gatePos.y + 260);
+  const iOld = D.buildings.findIndex(b => b.name === '图书馆');
+  if (iOld >= 0) fragSpot('旧图书馆', meta[iOld].cx, meta[iOld].cy);
+  const iWk = D.buildings.findIndex(b => b.name && b.name.includes('文科'));
+  if (iWk >= 0) fragSpot('文科楼', meta[iWk].cx, meta[iWk].cy);
+  const iMain = D.buildings.findIndex(b => b.name === '主楼');
+  if (iMain >= 0) fragSpot('主楼', meta[iMain].cx, meta[iMain].cy);
+  if (window.__lake) fragSpot('翠柳湖', window.__lake.cx, window.__lake.cy);
+  const iNew = D.buildings.findIndex(b => b.name === '新图书馆');
+  if (iNew >= 0) fragSpot('新图书馆', meta[iNew].cx, meta[iNew].cy);
+  let iHy = D.buildings.findIndex(b => b.name && b.name.includes('弘毅堂'));
+  if (iHy < 0) iHy = D.buildings.findIndex(b => b.name && b.name.includes('敦品'));
+  if (iHy >= 0) fragSpot(meta[iHy].name, meta[iHy].cx, meta[iHy].cy);
+  const iD4 = D.buildings.findIndex(b => b.name === '第四学生公寓');
+  if (iD4 >= 0 && FRAGS.length < 8) fragSpot('学生公寓区', meta[iD4].cx, meta[iD4].cy);
+  if (room428 && FRAGS.length < 8) fragSpot('428 寝室 · 薄肌俱乐部', room428.x, room428.y);
+}
+let fragCount = 0;
+function fragHudInit(){
+  $('fragDots').innerHTML = FRAGS.map((f, i) =>
+    `<i style="background:${BADGE_HEX[i % 4]};color:${BADGE_HEX[i % 4]}" data-i="${i}"></i>`).join('');
+}
+fragHudInit();
+function collectFrag(f){
+  f.collected = true;
+  f.mesh.visible = false;
+  fragCount++;
+  $('fragN').textContent = fragCount;
+  const dot = document.querySelector(`#fragDots i[data-i="${FRAGS.indexOf(f)}"]`);
+  if (dot) dot.classList.add('got');
+  if (fragCount === FRAGS.length){
+    showDialog('任务完成 · 校园之光',
+      `集齐全部 <b>${FRAGS.length} 枚校徽碎片</b>！长吉校区的每一条路你都走过了——南门的叠层石材、主楼前的翠柳湖、新图书馆的红棕弧面，都已收入你的记忆。<br>成就解锁：<b style="color:#ffd76a">「长吉之子」</b> 📷 快用拍照模式留个纪念吧！`);
+  } else {
+    showDialog('校徽碎片', `获得 <b style="color:${BADGE_HEX[FRAGS.indexOf(f) % 4]}">${f.name}碎片</b>（${fragCount}/${FRAGS.length}）——继续探索下一个节点！`);
+  }
+}
+
+/* ---------- 竖屏 9:16 安全框 ---------- */
+function applyVbar(){
+  if (!document.body.classList.contains('vbar')) return;
+  const safeW = innerHeight * 9 / 16;
+  const barW = Math.max(0, (innerWidth - safeW) / 2);
+  $('vbarL').style.width = barW + 'px';
+  $('vbarR').style.width = barW + 'px';
+}
+$('btnVert').onclick = () => {
+  document.body.classList.toggle('vbar');
+  applyVbar();
+  $('btnVert').classList.toggle('roam-on');
+};
+addEventListener('resize', applyVbar);
+
+/* ---------- 拍照分享（含颜色校准提示线） ---------- */
+$('btnPhoto').onclick = () => {
+  document.body.classList.add('photo');
+  $('calibTip').style.display = 'block';
+  $('calibTip').textContent = '颜色锚点 · 砖红檐 #A8554A | 淡黄墙 #F0E2C4 | 校名金 #EEC86A | 新图红棕 #A8563E';
+  setTimeout(() => {
+    const url = renderer.domElement.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'ccsfu-changji-campus.png';
+    a.click();
+    const text = `长春师范大学 · 长吉校区 | 我在 3D 数字孪生校园收集了校徽碎片 ${fragCount}/${FRAGS.length}！👉 leo-li638.github.io/ccnu-campus-twin`;
+    if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+    document.body.classList.remove('photo');
+    $('calibTip').style.display = 'none';
+    tip.textContent = '📸 已保存截图，分享文案已复制';
+    tip.style.display = 'block';
+    setTimeout(() => tip.style.display = 'none', 2500);
+  }, 120);
 };
 
 /* ---------- 默认档案 ---------- */
@@ -1231,6 +1483,11 @@ function animate(){
           '你找到了 <b>第四学生公寓 428</b>——<b style="color:#ff5d73">长春师范大学薄肌俱乐部部长 Leo</b> 的寝室（四层左二，面向第五公寓）。<br>门开了，一股蛋白粉的香气扑面而来……获得成就：<b style="color:#ffd76a">「铁与泪的殿堂」</b>');
       }
     });
+    FRAGS.forEach(f => {
+      if (!f.collected && Math.hypot(playerState.x - f.wx, playerState.z - f.wz) < 10){
+        collectFrag(f);
+      }
+    });
     drawMinimap();
   }
 
@@ -1252,6 +1509,15 @@ function animate(){
     gateRing.scale.setScalar(1 + Math.sin(clock.elapsedTime * 2) * 0.08);
     gateRing.material.opacity = 0.35 + Math.sin(clock.elapsedTime * 2) * 0.1;
   }
+  if (fountainJet){
+    fountainJet.scale.set(1, 0.9 + Math.sin(clock.elapsedTime * 4) * 0.15, 1);
+    fountainJet.rotation.y += dt * 2;
+  }
+  FRAGS.forEach(f => {
+    if (!f.mesh.visible) return;
+    f.mesh.rotation.y += dt * 2;
+    f.mesh.position.y = 6 + Math.sin(clock.elapsedTime * 2 + f.x) * 1.2;
+  });
   ALL_SPRITES.forEach(sp => {
     const d = camera.position.distanceTo(sp.position);
     const k = Math.min(1.5, Math.max(0.2, d / 900));

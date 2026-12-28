@@ -1,0 +1,20 @@
+{
+  "campus": "长春师范大学长吉校区",
+  "address": "长春市二道区长吉北线677号",
+  "version": "2026-12-28",
+  "note": "HEX 为参考区间中值；所有颜色均需实拍取样校准后升级为 high。public/reference/ 仅存文件名索引。",
+  "anchors": [
+    {"id": "south-gate", "name": "南门", "hex": "#C9BDA6", "hex_range": ["#BFB49C", "#D2C7B0"], "material": "叠层暖灰石材，层间错缝与接缝阴影", "form": "整块叠层石砌，两侧厚柱墩收头，柱廊横向延展，校名石居中", "confidence": "medium", "source": "reference/gate-01.jpg；校友图文；待实测取样"},
+    {"id": "gate-name-stone", "name": "校名大字", "hex": "#EEC86A", "hex_range": ["#D8A94A", "#F2D482"], "material": "暖金/浅金色立体字，夕阳泛暖光", "form": "门洞正上方居中，视觉焦点", "confidence": "medium", "source": "reference/gate-01.jpg；待实测"},
+    {"id": "main-building", "name": "主楼", "hex": "#F2E6CE", "hex_range": ["#E8DABC", "#F6ECD8"], "roof_hex": "#B05A48", "material": "米黄墙面 + 砖红檐口，延续一期风格", "form": "全校最高体量，非玻璃幕墙盒", "confidence": "medium", "source": "reference/main-01.jpg；校园官网风光页；待实测"},
+    {"id": "old-library", "name": "旧图书馆 / 一期教学楼", "hex": "#F0E2C4", "hex_range": ["#E6D6B6", "#F4E8CE"], "roof_hex": "#A8554A", "material": "淡黄墙体 + 砖红檐口/腰线层次", "form": "坡檐口多层线脚", "confidence": "high", "source": "reference/oldlib-01.jpg（砖红檐+淡黄墙组合可查证）"},
+    {"id": "new-library", "name": "新图书馆", "hex": "#A8563E", "hex_range": ["#984A34", "#B4644A"], "material": "红棕色弧形立面", "form": "临翠柳湖弧形体量，湖面倒影为新地标识别点", "confidence": "medium", "source": "reference/newlib-01.jpg；待实测"},
+    {"id": "dunpin", "name": "敦品楼（阁）", "hex": "#F5D878", "hex_range": ["#EBCC64", "#F9E28C"], "material": "黄白相间外墙", "form": "体量不大，色识别度高", "confidence": "low", "source": "校友口述（黄白相间）；待实测取样"},
+    {"id": "hongyi", "name": "弘毅堂（网红食堂）", "hex": "#EFE6D0", "hex_range": ["#E4D9C2", "#F4ECD9"], "roof_hex": "#9A5040", "material": "暖白墙面 + 红棕檐，四层", "form": "尚德广场东南侧节点体量，文艺范装修", "confidence": "low", "source": "reference/hongyi-01.jpg（缺失，待补充）；体量按 OSM 实测"},
+    {"id": "gym", "name": "体育馆", "hex": "#E8ECEF", "hex_range": ["#DCE2E6", "#EEF2F4"], "roof_hex": "#9AA8B4", "material": "浅色/中性色", "form": "弧形屋檐轮廓为识别点", "confidence": "low", "source": "弧形檐特征为公开描述；颜色待实测"},
+    {"id": "dorms", "name": "学生公寓区", "hex": "#F2E6D2", "hex_range": ["#E6D8C0", "#F4EADC"], "material": "各楼配色有差异的浅暖色系", "form": "8 人寝为主，体量密集，色彩节奏保留差异", "confidence": "medium", "source": "OSM 实测体量；色彩待实测"},
+    {"id": "cuiliu-lake", "name": "翠柳湖", "hex": "#6CC4EA", "hex_range": ["#54B4DE", "#82D2F2"], "material": "湖面 + 喷泉 + 大石块 + 木头柱子", "form": "主楼前景观节点，与主楼/新图书馆构成连续景观", "confidence": "medium", "source": "reference/lake-01.jpg；构成要素为公开描述"},
+    {"id": "axis-pines", "name": "求索大道松树", "hex": "#2F6B34", "hex_range": ["#255A2A", "#3A7C40"], "material": "常绿松柏", "form": "南门—求索广场轴线两侧共 64 棵", "confidence": "high", "source": "64 棵数量为公开校史资料"}
+  ],
+  "pending_fieldwork": ["南门石材分色取样", "敦品阁实拍", "弘毅堂实拍", "体育馆檐口弧度实测", "公寓区逐楼色卡"]
+}
