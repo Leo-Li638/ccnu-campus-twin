@@ -249,7 +249,7 @@ const ANCHOR_OVERRIDES = {
   '新图书馆':  {wall: 0xccd0d2, roof: 0x5e88a8},  // 官网实拍：浅灰白塔楼 + 蓝玻璃裙楼（红棕弧形叙述与实拍不符，已弃用）
   '体育馆':    {wall: 0xe8ecef, roof: 0x9aa8b8},  // 弧形屋面浅灰蓝（实拍取样 #8E9EBD）
   '图书馆':    {wall: 0xf0e2c4, roof: 0xa8554a},  // 旧图书馆：淡黄墙 + 砖红檐
-  '主楼':      {wall: 0xf2e6ce, roof: 0xb05a48},  // 一期风格延续：米黄墙 + 砖红檐
+  '主楼':      {wall: 0xbfb9ad, roof: 0x4a7a9a},  // B站航拍封面实测：暖灰白塔楼 + 蓝绿玻璃裙楼，楼顶红色校名大字
   '敦品楼':    {wall: 0xf5d878, roof: 0xe8e2d2},  // 黄白相间
   '弘毅堂':    {wall: 0xefe6d0, roof: 0x9a5040},  // 文艺范食堂：暖白 + 红棕檐
   '文科楼':    {wall: 0xf0e2c4, roof: 0xa8554a},  // 一期同款：砖红檐 + 淡黄墙
@@ -496,7 +496,7 @@ D.greens.forEach(ring => {
   m.receiveShadow = true;
   scene.add(m);
 });
-const waterMat = new THREE.MeshToonMaterial({color: 0x6cc4ea, gradientMap: GRAD});
+const waterMat = new THREE.MeshToonMaterial({color: 0x649cad, gradientMap: GRAD});
 D.water.forEach(ring => scene.add(new THREE.Mesh(polyGeo(ring, 0.2), waterMat)));
 
 /* ---------- 翠柳湖景观：喷泉 + 大石块 + 木头柱子 ---------- */
@@ -530,8 +530,8 @@ let fountainJet = null;
           blending: THREE.AdditiveBlending, depthWrite: false}));
       fountainJet.position.set(lx, 6.6, lz);
       lakeG.add(fountainJet);
-      // 大石块 ×6
-      const rockM = new THREE.MeshToonMaterial({color: 0x9a948a, gradientMap: GRAD});
+      // 大石块 ×6（假山黄褐色，实拍 #A88A4C）
+      const rockM = new THREE.MeshToonMaterial({color: 0xa88a4c, gradientMap: GRAD});
       for (let k = 0; k < 6; k++){
         const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.4 + Math.random()*1.8, 0), rockM);
         const a = k / 6 * Math.PI * 2 + Math.random() * 0.5;
@@ -548,9 +548,55 @@ let fountainJet = null;
         post.castShadow = true;
         lakeG.add(post);
       }
+      // 湖心亭（红柱 + 深色攒尖顶，航拍封面实拍）
+      const pavG = new THREE.Group();
+      const redM = new THREE.MeshToonMaterial({color: 0xa8322a, gradientMap: GRAD});
+      for (let k = 0; k < 6; k++){
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 3.6, 8), redM);
+        const a2 = k / 6 * Math.PI * 2;
+        col.position.set(Math.cos(a2) * 2.6, 1.8, Math.sin(a2) * 2.6);
+        pavG.add(col);
+      }
+      const pavBase = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 4.0, 0.7, 6),
+        new THREE.MeshToonMaterial({color: 0xcabfa8, gradientMap: GRAD}));
+      pavBase.position.y = 0.35;
+      const pavRoof = new THREE.Mesh(new THREE.ConeGeometry(4.2, 2.2, 6),
+        new THREE.MeshToonMaterial({color: 0x3a5a4a, gradientMap: GRAD}));
+      pavRoof.position.y = 4.7;
+      pavG.add(pavBase, pavRoof);
+      pavG.traverse(o => { if (o.isMesh) o.castShadow = true; });
+      pavG.position.set(lx + 26, 0, lz - 14);
+      lakeG.add(pavG);
       scene.add(lakeG);
       window.__lake = best;
     }
+  }
+}
+
+/* ---------- 主楼楼顶红色校名大字（航拍实拍特征） ---------- */
+{
+  const iMain = D.buildings.findIndex(b => b.name === '主楼');
+  if (iMain >= 0){
+    const m = meta[iMain];
+    const [px, pz] = PX(m.cx, m.cy);
+    const c = document.createElement('canvas'); c.width = 512; c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = '#e8e6e0'; g.fillRect(0, 0, 512, 64);
+    g.fillStyle = '#c02a1e';
+    g.font = '900 44px "Microsoft YaHei", sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('长 春 师 范 大 学', 256, 34);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(18, 2.2, 0.5), [
+      new THREE.MeshToonMaterial({color: 0xe8e6e0, gradientMap: GRAD}),
+      new THREE.MeshToonMaterial({color: 0xe8e6e0, gradientMap: GRAD}),
+      new THREE.MeshToonMaterial({color: 0xe8e6e0, gradientMap: GRAD}),
+      new THREE.MeshToonMaterial({color: 0xe8e6e0, gradientMap: GRAD}),
+      new THREE.MeshBasicMaterial({map: tex}),
+      new THREE.MeshBasicMaterial({map: tex}),
+    ]);
+    sign.position.set(px, m.h + 1.4, pz);
+    scene.add(sign);
   }
 }
 
@@ -1409,7 +1455,7 @@ function setWeather(idx){
   scene.background.set(0xa9d7f5); scene.fog.color.set(0xa9d7f5);
   hemi.intensity = 1.0; hemi.color.set(0xeaf4ff); hemi.groundColor.set(0x9aa88f);
   sun.color.set(0xfff4e0); sun.intensity = 2.4; sun.position.set(900, 1100, 500);
-  waterMat.color.set(0x6cc4ea);
+  waterMat.color.set(0x649cad);
   scene.fog.near = 2600; scene.fog.far = 7000;
   roadMat.color.set(0xb8bcc2); roadMatMajor.color.set(0xa2a8b0);
   ground.material.color.set(0xcfe0b8); greenMat.color.set(0x8fd06a);
