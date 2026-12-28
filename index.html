@@ -1378,7 +1378,7 @@ $('btnPhoto').onclick = () => {
 };
 
 /* ---------- 天气系统（晴/雨/雪，粒子不遮挡建筑细节） ---------- */
-const WEATHERS = ['sun', 'rain', 'snow'];
+const WEATHERS = ['sun', 'dusk', 'rain', 'snow'];
 let weatherIdx = 0;
 let rainPts = null, snowPts = null;
 {
@@ -1401,11 +1401,28 @@ let rainPts = null, snowPts = null;
   snowPts = makePts(900, 0xffffff, 1.6, 0.85);
 }
 function setWeather(idx){
-  weatherIdx = ((idx % 3) + 3) % 3;
+  weatherIdx = ((idx % 4) + 4) % 4;
   const w = WEATHERS[weatherIdx];
   rainPts.visible = w === 'rain';
   snowPts.visible = w === 'snow';
-  if (w === 'rain'){
+  // 恢复默认（晴）基准
+  scene.background.set(0xa9d7f5); scene.fog.color.set(0xa9d7f5);
+  hemi.intensity = 1.0; hemi.color.set(0xeaf4ff); hemi.groundColor.set(0x9aa88f);
+  sun.color.set(0xfff4e0); sun.intensity = 2.4; sun.position.set(900, 1100, 500);
+  waterMat.color.set(0x6cc4ea);
+  scene.fog.near = 2600; scene.fog.far = 7000;
+  roadMat.color.set(0xb8bcc2); roadMatMajor.color.set(0xa2a8b0);
+  ground.material.color.set(0xcfe0b8); greenMat.color.set(0x8fd06a);
+  if (w === 'dusk'){
+    // 黄金时刻：低角度暖阳长影 + 暖天倒影（航拍宣传片光线语言）
+    scene.background.set(0xf0c896); scene.fog.color.set(0xf0c896);
+    scene.fog.near = 2200; scene.fog.far = 6400;
+    sun.color.set(0xffa85c); sun.intensity = 2.6;
+    sun.position.set(-1400, 320, 600);
+    hemi.color.set(0xffd9b0); hemi.groundColor.set(0x6a5a4a); hemi.intensity = 0.75;
+    waterMat.color.set(0xc8ac88);
+    $('btnWeather').textContent = '🌇 黄昏';
+  } else if (w === 'rain'){
     roadMat.color.set(0x828a94); roadMatMajor.color.set(0x707880);
     ground.material.color.set(0xb4bca0); scene.fog.near = 1900; scene.fog.far = 5400;
     $('btnWeather').textContent = '🌧 雨';
