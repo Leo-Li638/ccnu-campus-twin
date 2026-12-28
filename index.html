@@ -234,6 +234,12 @@ import { OutlineEffect } from 'three/addons/effects/OutlineEffect.js';
 const D = window.CAMPUS;
 const PX = (x, y) => [x, -y];
 const $ = id => document.getElementById(id);
+/* 颜色验收模式：http://.../index.html?audit=1 固定中性光照 + 关闭描边/雾/UI，用于多源颜色对照 */
+const AUDIT = new URLSearchParams(location.search).has('audit');
+window.__AUDIT = AUDIT;
+const LEGACY = new URLSearchParams(location.search).has('legacy');
+/* sRGB HEX → 线性工作色（three r160 默认 ColorManagement 开启，显式声明避免把 HEX 当线性值） */
+const SRGB = hex => new THREE.Color().setHex(hex, THREE.SRGBColorSpace);
 
 /* ---------- 功能开关 ---------- */
 const FLAGS = {
@@ -255,6 +261,20 @@ const ANCHOR_OVERRIDES = {
   '文科楼':    {wall: 0xf0e2c4, roof: 0xa8554a},  // 一期同款：砖红檐 + 淡黄墙
   '理科楼':    {wall: 0xeee8d8, roof: 0xa8554a},
   '长师会堂':  {wall: 0xf2e6ce, roof: 0xb05a48},
+};
+
+/* ---------- 颜色验收关键建筑（按 campus_data.js 索引；与 FPV 布局做坐标配准后确定） ----------
+ * 66 数据名“第三食堂” = FPV 弘毅堂；109 数据名“体育学院” = FPV 体育馆；
+ * 125 数据名“第一食堂” = FPV 敦品阁；112 旧图书馆；68 新图书馆；67 主楼；122 第四学生公寓。
+ * wall/roof 为官网/公开实拍取样或透明标注的暂定值，详见 color-anchors.json 与验收报告。 */
+const KEY_BUILDINGS = {
+  66:  {key:'hongyi', wall:0xece2c8, roof:0xb0aa9c, rough:0.84, roofRough:0.90},  // 弘毅堂 Sohu/长师官微 2017
+  67:  {key:'main',   wall:0xe8eef2, roof:0xd4d9dc, rough:0.76, roofRough:0.90},  // 教学综合楼 官网 22222
+  68:  {key:'newlib', wall:0x995241, roof:0x7a4036, rough:0.80, roofRough:0.88},  // 新图书馆（2026 临湖弧形，暂定，阻塞）
+  109: {key:'gym',    wall:0xc3c4c0, roof:0xb0b2ad, rough:0.84, roofRough:0.88},  // 体育馆 官网 tiyuguan
+  112: {key:'oldlib', wall:0xd3c19a, roof:0x6f6a60, rough:0.88, roofRough:0.93},  // 旧图书馆 知乎@花先灿 2019（曝光归一）；砖红只在檐口独立材质槽
+  125: {key:'dunpin', wall:0xc6b48f, roof:0xd8d5c9, rough:0.86, roofRough:0.90},  // 敦品阁（暂定，阻塞）
+  122: {key:'dorm',   wall:0xefeae0, roof:0x8d9db4, rough:0.90, roofRough:0.90},  // 第四学生公寓 官网 xueshengsushe
 };
 
 /* ---------- 渲染器（原神风：描边卡通渲染） ---------- */
@@ -365,9 +385,10 @@ const bboxes = [];   // 漫游碰撞用
 D.buildings.forEach((b, i) => {
   const ring = b.ring, h = b.h;
   const cat = catOf(b.name);
-  const ov = ANCHOR_OVERRIDES[b.name];
-  const tint = new THREE.Color(ov ? ov.wall : cat.wall);
-  const roofTint = new THREE.Color(ov ? ov.roof : cat.roof);
+  const keyCfg = LEGACY ? null : KEY_BUILDINGS[i];
+  const ov = keyCfg || ANCHOR_OVERRIDES[b.name];
+  const tint = SRGB(ov ? ov.wall : cat.wall);
+  const roofTint = SRGB(ov ? ov.roof : cat.roof);
   const n = ring.length;
   let per = 0;
   const arc = [0];
@@ -376,7 +397,13 @@ D.buildings.forEach((b, i) => {
     per += Math.hypot(q[0]-p[0], q[1]-p[1]);
     arc.push(per);
   }
+  // #131 的 OSM 轮廓正好压在 FPV 校门位置上（与 ccsfu 校门实景冲突），验收版不渲染该误标体块
+  const skipBody = (i === 131);
+  if (!skipBody){
   for (let k = 0; k < n; k++){
+    // 新图书馆 #68 的北侧背墙 (k=n-1) 与主楼 #67 南立面共线重合，会 z-fighting；
+    // 两楼在 OSM 轮廓上贴合，背墙本来也被主楼遮挡，故验收版不生成该共面墙片。
+    if (i === 68 && k === n - 1) continue;
     const p = ring[k], q = ring[(k+1)%n];
     const [px, pz] = PX(p[0], p[1]);
     const [qx, qz] = PX(q[0], q[1]);
@@ -392,6 +419,7 @@ D.buildings.forEach((b, i) => {
     const [cx2, cz2] = PX(ring[k+1][0], ring[k+1][1]);
     rpos.push(ax,0,az, bx,0,bz, cx2,0,cz2);
     for (let t = 0; t < 3; t++) rcol.push(roofTint.r, roofTint.g, roofTint.b);
+  }
   }
   const cx = ring.reduce((s,p)=>s+p[0],0)/n, cy = ring.reduce((s,p)=>s+p[1],0)/n;
   let area = 0;
@@ -411,11 +439,16 @@ bGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
 bGeo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
 bGeo.setAttribute('aBid', new THREE.Uint32BufferAttribute(bid, 1));
 bGeo.computeVertexNormals();
-const bMat = new THREE.MeshToonMaterial({
-  map: texDay, gradientMap: GRAD, vertexColors: true,
-  emissiveMap: texNight, emissive: 0xffffff, emissiveIntensity: 0.0,
-  side: THREE.DoubleSide,
-});
+const bMat = AUDIT
+  ? new THREE.MeshStandardMaterial({
+      map: texDay, vertexColors: true, roughness: 0.85, metalness: 0.0,
+      side: THREE.DoubleSide,
+    })
+  : new THREE.MeshToonMaterial({
+      map: texDay, gradientMap: GRAD, vertexColors: true,
+      emissiveMap: texNight, emissive: 0xffffff, emissiveIntensity: 0.0,
+      side: THREE.DoubleSide,
+    });
 const buildingsMesh = new THREE.Mesh(bGeo, bMat);
 buildingsMesh.castShadow = true;
 buildingsMesh.receiveShadow = true;
@@ -425,10 +458,136 @@ const rGeo = new THREE.BufferGeometry();
 rGeo.setAttribute('position', new THREE.Float32BufferAttribute(rpos, 3));
 rGeo.setAttribute('color', new THREE.Float32BufferAttribute(rcol, 3));
 rGeo.computeVertexNormals();
-const rMat = new THREE.MeshToonMaterial({gradientMap: GRAD, vertexColors: true, side: THREE.DoubleSide});
+const rMat = AUDIT
+  ? new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.90, metalness: 0.0, side: THREE.DoubleSide})
+  : new THREE.MeshToonMaterial({gradientMap: GRAD, vertexColors: true, side: THREE.DoubleSide});
 const roofsMesh = new THREE.Mesh(rGeo, rMat);
 roofsMesh.receiveShadow = true;
 scene.add(roofsMesh);
+
+/* ---------- 验收立面材质层：玻璃幕墙 / 砖红檐口 / 黄白腰线 / 校名（只改材质与贴面，不改体量） ---------- */
+function southEdges(b){
+  // 取真实外法线朝南（世界 +z）的立面边：长度>5m 且 nz>0.5。
+  // 旧实现只看边中点 z 最大，斜置建筑常误选短侧边（体育馆 30m 侧边而非 163m 主立面）。
+  const pts = b.ring.map(p => [p[0], -p[1]]);
+  const n = pts.length;
+  let area = 0;
+  for (let i = 0; i < n; i++){ const a = pts[i], c = pts[(i+1)%n]; area += a[0]*c[1] - c[0]*a[1]; }
+  const ccw = area > 0;
+  const out = [];
+  for (let i = 0; i < n; i++){
+    const a = pts[i], c = pts[(i+1)%n];
+    const dx = c[0]-a[0], dz = c[1]-a[1], len = Math.hypot(dx,dz) || 1e-6;
+    const nx = ccw ? dz/len : -dz/len;
+    const nz = ccw ? -dx/len : dx/len;
+    if (nz > 0.5 && len > 5) out.push({ax:a[0], az:a[1], tx:dx/len, tz:dz/len, len, nx, nz});
+  }
+  return out;
+}
+function makeGlassTex(base, mullion, frame){
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = base; g.fillRect(0,0,256,256);
+  const gr = g.createLinearGradient(0,0,0,256);
+  gr.addColorStop(0,'rgba(255,255,255,.16)'); gr.addColorStop(.5,'rgba(255,255,255,.03)'); gr.addColorStop(1,'rgba(0,0,0,.12)');
+  g.fillStyle = gr; g.fillRect(0,0,256,256);
+  g.strokeStyle = mullion; g.lineWidth = 3;
+  for (let x = 0; x <= 256; x += 32){ g.beginPath(); g.moveTo(x,0); g.lineTo(x,256); g.stroke(); }
+  for (let y = 0; y <= 256; y += 32){ g.beginPath(); g.moveTo(0,y); g.lineTo(256,y); g.stroke(); }
+  if (frame){ g.strokeStyle = frame; g.lineWidth = 20; g.strokeRect(0,0,256,256); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+function makeSignTex(text, color, bg){
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+  const g = c.getContext('2d');
+  if (bg){ g.fillStyle = bg; g.fillRect(0,0,512,256); }
+  g.fillStyle = color; g.font = '900 140px "STKaiti","KaiTi","Microsoft YaHei",sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 132);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+function makeVerticalSignTex(text, color, bg){
+  const c = document.createElement('canvas'); c.width = 128; c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = bg; g.fillRect(0,0,128,512);
+  g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 4; g.strokeRect(5,5,118,502);
+  g.fillStyle = color; g.font = '900 92px "STKaiti","KaiTi","Microsoft YaHei",sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  [...text].forEach((ch,i) => g.fillText(ch, 64, 100 + i*155));
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+const FACADE_LAYERS = [];
+function facadePanel(b, o){
+  const height = o.y1 - o.y0;
+  const off = o.offset ?? 0.16;
+  const made = [];
+  for (const e of southEdges(b)){
+    const width = e.len * (o.u1 - o.u0);
+    if (width < 0.6) continue;
+    const along = e.len * (o.u0 + o.u1) / 2;
+    const px = e.ax + e.tx*along + e.nx*off;
+    const pz = e.az + e.tz*along + e.nz*off;
+    let mat;
+    if (o.map){
+      let tex = o.map;
+      if (o.tile){
+        tex = o.map.clone(); tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(Math.max(1, Math.round(width / (o.panelW || 7))), Math.max(1, Math.round(height / (o.panelH || 4)))); tex.needsUpdate = true;
+      }
+      mat = new THREE.MeshStandardMaterial({map:tex, color:SRGB(o.color ?? 0xffffff), roughness:o.rough ?? 0.28, metalness:o.metal ?? 0.12,
+        transparent:!!o.transparent, alphaTest:o.transparent ? 0.02 : 0, side:THREE.DoubleSide, depthWrite:!o.transparent});
+    } else {
+      mat = new THREE.MeshStandardMaterial({color:SRGB(o.color), roughness:o.rough ?? 0.90, metalness:0.0, side:THREE.DoubleSide,
+        polygonOffset:true, polygonOffsetFactor:-1});
+    }
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat);
+    mesh.position.set(px, (o.y0+o.y1)/2, pz);
+    mesh.rotation.y = Math.atan2(e.nx, e.nz);
+    mesh.castShadow = false; mesh.receiveShadow = false;
+    mesh.userData.auditLayer = true;
+    scene.add(mesh); FACADE_LAYERS.push(mesh); made.push(mesh);
+  }
+  return made;
+}
+const GLASS_BLUE  = makeGlassTex('#5f82b2', '#3a587c');
+const GLASS_TEAL  = makeGlassTex('#4f8da2', '#2e5e6b');
+const GLASS_DEEP  = makeGlassTex('#4a6262', '#2f4444');
+const GLASS_NEW   = makeGlassTex('#6f9dd0', '#4a709b');
+const GLASS_GYM   = makeGlassTex('#6aaac4', '#4c7f93');
+const GLASS_MAIN  = makeGlassTex('#6799c8', '#446e98');
+const GLASS_HONG  = makeGlassTex('#617a79', '#3f5555', '#e6dcc1');
+if (!LEGACY){
+  /* 旧图书馆：砖红檐口（独立材质槽，roughness 0.93）+ 淡黄墙（0.88）+ 竖排金漆馆名 */
+  const oldB = D.buildings[112];
+  facadePanel(oldB, {u0:0.0, u1:1.0, y0:oldB.h-1.15, y1:oldB.h+0.25, color:0x7e4038, rough:0.93, offset:0.34});
+  facadePanel(oldB, {u0:0.79, u1:0.88, y0:2.2, y1:7.5, map:makeVerticalSignTex('图书馆', '#bea27a', '#5b4630'), rough:0.72, metal:0.0, offset:0.42});
+  /* 敦品阁：淡黄墙 + 米白檐口/勒脚（非纯白） */
+  const dunB = D.buildings[125];
+  facadePanel(dunB, {u0:0.02, u1:0.98, y0:dunB.h-1.45, y1:dunB.h+0.18, color:0xd8d5c9, rough:0.90, offset:0.28});
+  facadePanel(dunB, {u0:0.04, u1:0.96, y0:0.12, y1:0.95, color:0xd8d5c9, rough:0.90, offset:0.24});
+  facadePanel(dunB, {u0:0.04, u1:0.96, y0:6.3, y1:7.7, color:0xd8d5c9, rough:0.90, offset:0.24});
+  /* 新图书馆：红棕墙面 + 临湖蓝绿玻璃带（2026 方向暂定） */
+  const newB = D.buildings[68];
+  facadePanel(newB, {u0:0.12, u1:0.88, y0:2.0, y1:11.3, map:GLASS_NEW, rough:0.26, metal:0.10, tile:true, panelW:5, panelH:3.1, offset:0.26});
+  facadePanel(newB, {u0:0.0, u1:1.0, y0:11.75, y1:newB.h+0.1, color:0x6f3a31, rough:0.88, offset:0.3});
+  /* 体育馆：浅灰白墙 + 弧形檐口浅灰带 + 蓝绿玻璃带 */
+  const gymB = D.buildings[109];
+  facadePanel(gymB, {u0:0.02, u1:0.98, y0:gymB.h-0.95, y1:gymB.h+0.2, color:0xa5a7a2, rough:0.88, offset:0.3});
+  facadePanel(gymB, {u0:0.08, u1:0.92, y0:7.3, y1:10.4, map:GLASS_GYM, rough:0.24, metal:0.14, tile:true, offset:0.26});
+  facadePanel(gymB, {u0:0.08, u1:0.92, y0:3.4, y1:4.5, map:GLASS_GYM, rough:0.24, metal:0.14, tile:true, offset:0.26});
+  /* 弘毅堂：米色门架 + 蓝绿玻璃幕墙 + 红色“弘毅堂”字（长师官微 2017 实拍） */
+  const honB = D.buildings[66];
+  facadePanel(honB, {u0:0.46, u1:0.90, y0:1.0, y1:11.6, map:GLASS_HONG, rough:0.25, metal:0.12, tile:true, offset:0.28});
+  facadePanel(honB, {u0:0.55, u1:0.81, y0:3.3, y1:5.0, map:makeSignTex('弘毅堂', '#9a4142', null), rough:0.8, metal:0.0, transparent:true, offset:0.4});
+  /* 主楼：暖灰白塔楼 + 中央蓝玻璃条带 + 灰色女儿墙 */
+  const mainB = D.buildings[67];
+  facadePanel(mainB, {u0:0.40, u1:0.60, y0:2.6, y1:29.4, map:GLASS_MAIN, rough:0.24, metal:0.12, tile:true, offset:0.28});
+  facadePanel(mainB, {u0:0.0, u1:1.0, y0:31.6, y1:32.15, color:0xc5c8c7, rough:0.90, offset:0.3});
+  /* 第四学生公寓：米白墙 + 蓝灰横向腰线/竖向边条 */
+  const dormB = D.buildings[122];
+  for (const yy of [3.0, 6.0, 9.0]) facadePanel(dormB, {u0:0.02, u1:0.98, y0:yy, y1:yy+0.32, color:0x8d9db4, rough:0.82, offset:0.25});
+  facadePanel(dormB, {u0:0.03, u1:0.065, y0:0.3, y1:dormB.h-0.3, color:0x8d9db4, rough:0.82, offset:0.25});
+  facadePanel(dormB, {u0:0.935, u1:0.97, y0:0.3, y1:dormB.h-0.3, color:0x8d9db4, rough:0.82, offset:0.25});
+}
 
 /* ---------- 地面 / 道路 / 绿地 / 水面 ---------- */
 const ground = new THREE.Mesh(
@@ -628,26 +787,50 @@ if (D.trees.length){
 /* ---------- 南门（叠层石材复原：暖灰石材 + 厚柱墩 + 暖金校名石） ---------- */
 let gatePos = null;
 {
-  // 找校区建筑的最南端（y 最小，取中位数附近的 x）
-  const southY = Math.min(...meta.map(m => m.cy));
-  const xs = meta.filter(m => m.cy < southY + 300).map(m => m.cx).sort((a,b)=>a-b);
-  const gx = xs[Math.floor(xs.length/2)] || 0;
-  const gy = southY - 60;
+  // 南门位置以 FPV 模拟器 (layout.gate=[186,62]) 与本项目 11 栋命名建筑仿射配准为基准：
+  // 原实现取全量 OSM 建筑最小 y，受 7.6km 外离群建筑影响，把校门放到了 7703m 外（弃用）。
+  // FPV 配准点 (67.6,-112) 被 OSM #131/#763/#764/#182 等体块占据，沿东南出校方向外移 48m 至最近无建筑边界。
+  const gx = 92.0, gy = -158.0;
   gatePos = {x: gx, y: gy};
   const [bx, bz] = PX(gx, gy);
 
   const gateGroup = new THREE.Group();
-  // 石材基色：官网实拍取样（受光 #A5A7A9 / 阴影 #636D77）—— 冷灰花岗岩蘑菇石
-  const STONE = 0x9fa2a4;
-  function stoneMat(){
-    const c = new THREE.Color(STONE);
-    c.offsetHSL((Math.random()-0.5)*0.02, 0.005, (Math.random()-0.5)*0.16);
-    const m = new THREE.MeshToonMaterial({color: c, gradientMap: GRAD});
-    return m;
+  // 石材基色：官网正门实拍暖光石面取样 #cbbdb1（冷阴影 #616c79 由天光产生，不是基色）；旧基线为冷灰 #9fa2a4
+  const STONE = LEGACY ? 0x9fa2a4 : 0xcbbdb1;
+  // 倒角石料：ExtrudeGeometry 圆角+斜切，层间留 10% 缝露出深色灰缝背板
+  function bevelBoxGeo(w, h, d, bev){
+    const bw = Math.min(bev, w*0.2, h*0.2), bd = Math.min(bev, d*0.2);
+    const x0 = -w/2 + bw, x1 = w/2 - bw, y0 = -h/2 + bw, y1 = h/2 - bw, rr = bw*0.8;
+    const s = new THREE.Shape();
+    s.moveTo(x0+rr, y0); s.lineTo(x1-rr, y0); s.quadraticCurveTo(x1, y0, x1, y0+rr);
+    s.lineTo(x1, y1-rr); s.quadraticCurveTo(x1, y1, x1-rr, y1);
+    s.lineTo(x0+rr, y1); s.quadraticCurveTo(x0, y1, x0, y1-rr);
+    s.lineTo(x0, y0+rr); s.quadraticCurveTo(x0, y0, x0+rr, y0);
+    const g = new THREE.ExtrudeGeometry(s, {depth:Math.max(0.02, d-2*bd), bevelEnabled:true, bevelThickness:bd, bevelSize:bw*0.55, bevelSegments:2, curveSegments:2});
+    g.translate(0, 0, -(d-2*bd)/2);
+    g.computeVertexNormals();
+    return g;
   }
+  function stoneMat(){
+    const c = SRGB(STONE);
+    c.offsetHSL((Math.random()-0.5)*0.012, 0.01, (Math.random()-0.5)*0.12);
+    return AUDIT
+      ? new THREE.MeshStandardMaterial({color:c, roughness:0.92, metalness:0.0})
+      : new THREE.MeshToonMaterial({color:c, gradientMap:GRAD});
+  }
+  const mortarMat = LEGACY ? null : (AUDIT
+    ? new THREE.MeshStandardMaterial({color:SRGB(0x4a4640), roughness:1.0, metalness:0.0})
+    : new THREE.MeshToonMaterial({color:0x4a4640, gradientMap:GRAD}));
   // 叠层石墙：x0..x1 区间，y0..y1 高度，逐块石料错缝堆叠
   function layeredWall(x0, x1, y0, y1, depth){
     const W = x1 - x0, H = y1 - y0;
+    if (!LEGACY){
+      // 每段石墙背后单独放灰缝背板（只衬在石墙后，不封堵中央/两侧门洞）
+      const backing = new THREE.Mesh(new THREE.BoxGeometry(W - 0.15, H - 0.15, 0.5), mortarMat);
+      backing.position.set((x0 + x1) / 2, (y0 + y1) / 2, -0.38);
+      backing.receiveShadow = true;
+      gateGroup.add(backing);
+    }
     const layerH = 1.35, slabW = 4.6;
     const rows = Math.max(1, Math.round(H / layerH));
     const cols = Math.max(1, Math.round(W / slabW));
@@ -658,7 +841,7 @@ let gatePos = null;
       for (let c2 = 0; c2 < cols; c2++){
         const xx = x0 + W * (c2 + 0.5) / cols + (c2 === cols-1 ? 0 : rowOff * 0.3);
         const ww = W / cols * 0.94;
-        const m = new THREE.Mesh(new THREE.BoxGeometry(ww, hh, depth), stoneMat());
+        const m = new THREE.Mesh(LEGACY ? new THREE.BoxGeometry(ww, hh, depth ?? 1.0) : bevelBoxGeo(ww, hh, depth ?? 1.0, 0.13), stoneMat());
         m.position.set(xx, yy, 0);
         m.castShadow = true; m.receiveShadow = true;
         gateGroup.add(m);
@@ -677,22 +860,24 @@ let gatePos = null;
   layeredWall(23, 30, 0, 12);        // 右翼墙
   // 柱墩压顶石
   [[-21.5,17.6],[21.5,17.6],[-7.5,13.1],[7.5,13.1]].forEach(([cx, cy]) => {
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.0, 5.4), stoneMat());
+    const cap = new THREE.Mesh(LEGACY ? new THREE.BoxGeometry(3.6, 1.0, 5.4) : bevelBoxGeo(3.6, 1.0, 1.4, 0.13), stoneMat());
     cap.position.set(cx, cy, 0);
     cap.castShadow = true;
     gateGroup.add(cap);
   });
-  // 楣线脚（砖红腰线，延续一期建筑语言）
-  const beltM = new THREE.MeshToonMaterial({color: 0xa8554a, gradientMap: GRAD});
-  const belt = new THREE.Mesh(new THREE.BoxGeometry(61, 0.8, 5.0), beltM);
-  belt.position.set(0, 12.6, 0);
-  gateGroup.add(belt);
-  // 校名碑墙：米黄底（实拍 #D8D5C9）+ 黑色书法大字（实拍为黑字，金色为概念方案）
+  // 旧基线保留的砖红腰线；官网实拍正门为通体石材、无红色腰线，验收版移除
+  if (LEGACY){
+    const beltM = new THREE.MeshToonMaterial({color: 0xa8554a, gradientMap: GRAD});
+    const belt = new THREE.Mesh(new THREE.BoxGeometry(61, 0.8, 5.0), beltM);
+    belt.position.set(0, 12.6, 0);
+    gateGroup.add(belt);
+  }
+  // 校名碑墙：暖米金底（官网实拍取样 #d9c6b1）+ 墨色书法大字（实拍为黑字；金色字为概念方案，不采用）
   const nameC = document.createElement('canvas'); nameC.width = 768; nameC.height = 128;
   const ng = nameC.getContext('2d');
-  ng.fillStyle = '#d8d5c9'; ng.fillRect(0, 0, 768, 128);
-  ng.strokeStyle = '#b8b4a4'; ng.lineWidth = 8; ng.strokeRect(8, 8, 752, 112);
-  ng.fillStyle = '#22221e';
+  ng.fillStyle = LEGACY ? '#d8d5c9' : '#d9c6b1'; ng.fillRect(0, 0, 768, 128);
+  ng.strokeStyle = LEGACY ? '#b8b4a4' : '#b8a88f'; ng.lineWidth = 8; ng.strokeRect(8, 8, 752, 112);
+  ng.fillStyle = LEGACY ? '#22221e' : '#0b0b0a';
   ng.font = '900 84px "STKaiti", "KaiTi", "Microsoft YaHei", sans-serif';
   ng.textAlign = 'center'; ng.textBaseline = 'middle';
   ng.fillText('長 春 師 範 大 學', 384, 56);
@@ -704,7 +889,7 @@ let gatePos = null;
     new THREE.MeshBasicMaterial({map: nameTex}),
     stoneMat(),
   ]);
-  nameStone.position.set(0, 13.0, -2.75);
+  nameStone.position.set(0, 13.0, LEGACY ? -2.75 : 1.15);
   gateGroup.add(nameStone);
   gateGroup.position.set(bx, 0, bz);
   scene.add(gateGroup);
@@ -721,9 +906,27 @@ let gatePos = null;
   pines1.castShadow = true;
   const M2 = new THREE.Matrix4(), Q2 = new THREE.Quaternion(), S2 = new THREE.Vector3(), P2 = new THREE.Vector3();
   let pi = 0;
+  // 求索大道轴线取 FPV 路线 1（正门→北→折西→主楼前）：FPV 配准到本项目坐标后再两侧列松
+  const fpvToApp = (fx, fz) => [0.9497*fx + 0.1923*fz - 101.64, 0.1991*fx - 0.9854*fz - 88.14];
+  const pineAxis = [[186,62],[186,-75],[178,-106],[143,-114],[93,-106],[62,-86],[22,-64],[-3,-44]];
+  const pineSeg = [];
+  let pineTotal = 0;
+  for (let j = 0; j < pineAxis.length - 1; j++){
+    const a = pineAxis[j], c = pineAxis[j+1];
+    const dx = c[0]-a[0], dz = c[1]-a[1], len = Math.hypot(dx,dz);
+    pineSeg.push({ax:a[0], az:a[1], tx:dx/len, tz:dz/len, len, s0:pineTotal});
+    pineTotal += len;
+  }
   for (let side = -1; side <= 1; side += 2){
     for (let k = 0; k < 32; k++){
-      const [px2, pz2] = PX(gx + side * 10.5, gy + 28 + k * 13);
+      const s = pineTotal * (k + 0.35) / (32 - 0.35);
+      let sg = pineSeg[pineSeg.length-1];
+      for (const cand of pineSeg){ if (s >= cand.s0 && s <= cand.s0 + cand.len){ sg = cand; break; } }
+      const t = Math.min(1, (s - sg.s0) / sg.len);
+      const fx = sg.ax + sg.tx * sg.len * t - sg.tz * side * 10.5;
+      const fz = sg.az + sg.tz * sg.len * t + sg.tx * side * 10.5;
+      const [ax2, ay2] = fpvToApp(fx, fz);
+      const [px2, pz2] = PX(ax2, ay2);
       const sc = 0.85 + Math.random() * 0.35;
       P2.set(px2, 0, pz2); S2.set(sc, sc, sc);
       M2.compose(P2, Q2, S2);
@@ -1828,7 +2031,121 @@ function animate(){
   });
 
   if (!roam) controls.update();
-  outlineEffect.render(scene, camera);
+  if (AUDIT) renderer.render(scene, camera);
+  else outlineEffect.render(scene, camera);
+}
+
+/* ---------- 颜色验收固定中性渲染机位（?audit=1；?audit=1&legacy=1 为同机位旧基线） ---------- */
+if (AUDIT){
+  introDone = true; flyTarget = null; controls.enabled = false;
+  document.querySelectorAll('body > *').forEach(el => {
+    if (el.id !== 'app' && el.tagName !== 'SCRIPT') el.style.display = 'none';
+  });
+  document.documentElement.style.background = '#b8c2c8';
+  document.body.style.background = '#b8c2c8';
+  const bootEl = document.getElementById('boot'); if (bootEl) bootEl.remove();
+  // 固定曝光 1.0、NoToneMapping；5500K 日光白平衡基准：主光/天光归一为白，不做暖黄/冷蓝染色
+  function neutralLights(){
+    scene.background = new THREE.Color(0xb8c2c8);
+    scene.fog = null;
+    hemi.color.set(0xffffff); hemi.groundColor.set(0xbdbdbd); hemi.intensity = 1.6;
+    sun.color.set(0xffffff); sun.intensity = 3.0; sun.position.set(520, 1400, 760);
+    renderer.toneMapping = THREE.NoToneMapping; renderer.toneMappingExposure = 1.0;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+  }
+  setWeather(0); neutralLights();
+  // 移除会干扰颜色判读的 UI/特效：Sprites（标签/POI）、雨雪、玩家、传送光环、喷泉、碎片
+  scene.traverse(o => { if (o.isSprite) o.visible = false; });
+  if (rainPts) rainPts.visible = false;
+  if (snowPts) snowPts.visible = false;
+  if (gateRing) gateRing.visible = false;
+  if (fountainJet) fountainJet.visible = false;
+  player.visible = false;
+  roomGroup.visible = false;   // 428 寝室灯柱/横幅/光环：非场景实体，审计视角隐藏
+  POIS.forEach(p => p.visible = false);
+  FRAGS.forEach(f => { f.mesh.visible = false; });
+  if (window.__rings) window.__rings.forEach(r => r.visible = false);
+
+  const W = i => { const m = meta[i]; return [m.cx, -m.cy]; };
+  const [gx, gz] = PX(gatePos.x, gatePos.y);
+  const pMain = W(67), pNew = W(68), pOld = W(112), pDun = W(125), pGym = W(109), pHon = W(66), pDorm = W(122);
+  const AUDIT_VIEWS = {
+    gate:    {pos:[gx+6, 8.6, gz+52],               tgt:[gx, 8.0, gz]},
+    oldlib:  {pos:[pOld[0], 35.0, pOld[1]+75],  tgt:[pOld[0], 5.8, pOld[1]]},
+    dunpin:  {pos:[pDun[0], 68.0, pDun[1]+77],  tgt:[pDun[0], 8.0, pDun[1]]},
+    newlib:  {pos:[pNew[0], 36.0, pNew[1]+55],  tgt:[pNew[0], 7.0, pNew[1]]},
+    gym:     {pos:[pGym[0], 42.0, pGym[1]+136], tgt:[pGym[0], 7.0, pGym[1]]},
+    hongyi:  {pos:[pHon[0], 32.0, pHon[1]+75],  tgt:[pHon[0], 6.2, pHon[1]]},
+    main:    {pos:[pMain[0]-48, 75.0, pMain[1]+72], tgt:[pMain[0], 20.0, pMain[1]]},
+    dorm:    {pos:[pDorm[0], 40.0, pDorm[1]+70], tgt:[pDorm[0], 6.2, pDorm[1]]},
+    overview:{pos:[520, 460, 720],                 tgt:[0, 0, 0]},
+  };
+  let currentAuditView = 'overview';
+  function setAuditView(name){
+    const v = AUDIT_VIEWS[name];
+    if (!v) throw new Error('unknown audit view: ' + name);
+    currentAuditView = name;
+    introDone = true; flyTarget = null;
+    camera.position.set(v.pos[0], v.pos[1], v.pos[2]);
+    controls.target.set(v.tgt[0], v.tgt[1], v.tgt[2]);
+    camera.lookAt(v.tgt[0], v.tgt[1], v.tgt[2]);
+    controls.update();
+    camera.position.set(v.pos[0], v.pos[1], v.pos[2]);
+    camera.lookAt(v.tgt[0], v.tgt[1], v.tgt[2]);
+    camera.updateMatrixWorld();
+    renderer.render(scene, camera);
+    return {view:name, pos:v.pos, tgt:v.tgt, legacy:LEGACY};
+  }
+  window.__audit = {
+    _scene: scene, _camera: camera, _renderer: renderer,
+    views: Object.keys(AUDIT_VIEWS),
+    legacy: LEGACY,
+    setView: setAuditView,
+    setCam(pos, tgt){
+      introDone = true; flyTarget = null;
+      camera.position.set(pos[0], pos[1], pos[2]);
+      controls.target.set(tgt[0], tgt[1], tgt[2]);
+      camera.lookAt(tgt[0], tgt[1], tgt[2]);
+      controls.update();
+      camera.position.set(pos[0], pos[1], pos[2]);
+      camera.lookAt(tgt[0], tgt[1], tgt[2]);
+      camera.updateMatrixWorld();
+      renderer.render(scene, camera);
+      return {pos, tgt};
+    },
+    ray(px, py){
+      const rc = new THREE.Raycaster();
+      rc.setFromCamera(new THREE.Vector2(px/1280*2-1, -(py/900*2-1)), camera);
+      return rc.intersectObjects(scene.children, true).slice(0,6).map(h => ({
+        d:+h.distance.toFixed(2), p:[+h.point.x.toFixed(1),+h.point.y.toFixed(1),+h.point.z.toFixed(1)],
+        geo:h.object.geometry.type, layer:!!h.object.userData.auditLayer, col:h.object.material && h.object.material.color ? '#'+h.object.material.color.getHexString() : null
+      }));
+    },
+    render(){ renderer.render(scene, camera); return true; },
+    info(){
+      return {
+        audit:AUDIT, legacy:LEGACY, view:currentAuditView,
+        camera:camera.position.toArray().map(n=>+n.toFixed(2)),
+        target:controls.target.toArray().map(n=>+n.toFixed(2)),
+        exposure:renderer.toneMappingExposure, toneMapping:renderer.toneMapping,
+        fog:!!scene.fog, background:'#'+scene.background.getHexString(),
+        hemi:{color:'#'+hemi.color.getHexString(), intensity:hemi.intensity},
+        sun:{color:'#'+sun.color.getHexString(), intensity:sun.intensity, pos:sun.position.toArray()},
+        keyPalette:KEY_BUILDINGS, facadeLayers:FACADE_LAYERS.length,
+        gate:{x:gx, z:gz},
+      };
+    },
+    pixel(x, y){
+      renderer.render(scene, camera);
+      const c = document.createElement('canvas'); c.width = renderer.domElement.width; c.height = renderer.domElement.height;
+      const g = c.getContext('2d'); g.drawImage(renderer.domElement, 0, 0);
+      const d = g.getImageData(Math.round(x), Math.round(y), 1, 1).data;
+      return '#' + [d[0],d[1],d[2]].map(v => v.toString(16).padStart(2,'0')).join('');
+    },
+  };
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  window.__auditReady = true;
+  setAuditView('overview');
 }
 animate();
 

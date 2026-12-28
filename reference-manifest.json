@@ -2,26 +2,155 @@
   "campus": "长春师范大学长吉校区",
   "updated": "2026-12-28",
   "references": [
-    {"id": "ref-gate", "building": "南门/正门", "url": "https://www.ccsfu.edu.cn/xxgk/xyfg.htm", "localPath": "reference/changji/raw/gate.jpg", "sourceType": "official", "title": "长吉校区正门（官网校园风光页）", "licenseNote": "校方公开发布，仅作颜色/形态参考", "usableForColor": true, "confidence": "high",
-     "findings": "碑式校门：叠层蘑菇石(冷灰花岗岩，受光#A5A7A9/阴影#636D77)，中部米黄碑墙#D8D5C9，黑色书法校名+黑色英文，碑前红黄花坛。无门洞柱墩牌楼结构。'暖金校名/厚柱墩门洞'为概念描述，与实拍不符。"},
-    {"id": "ref-axis", "building": "求索大道", "url": "https://www.ccsfu.edu.cn/xxgk/xyfg.htm", "localPath": "reference/changji/raw/axis.jpg", "sourceType": "official", "usableForColor": true, "confidence": "high",
-     "findings": "松树 #737F5A(受光)/#51533E(背光)，路面深灰，天空 #9FC8E4"},
-    {"id": "ref-newlib", "building": "新图书馆", "url": "https://www.ccsfu.edu.cn/xxgk/xyfg.htm", "localPath": "reference/changji/raw/newlib1.jpg", "sourceType": "official", "usableForColor": true, "confidence": "high",
-     "findings": "浅灰白高层塔楼 + 底部蓝灰玻璃裙楼(#01609F/#3B84B2 反光) + 石砌裙房。'弧形红棕色'叙述与官网实拍不符——红棕描述标记 rejectReason: 叙事来源未证实，可能为他校/概念图。"},
-    {"id": "ref-lake", "building": "人工湖(翠柳湖)", "url": "https://www.ccsfu.edu.cn/xxgk/xyfg.htm", "localPath": "reference/changji/raw/lake.jpg", "sourceType": "official", "usableForColor": true, "confidence": "medium",
-     "findings": "湖面 #7DAAE3/#9DCCFC(晴) /#1C2331(背光)，岸石 #7F7767"},
-    {"id": "ref-gym", "building": "体育馆", "url": "https://www.ccsfu.edu.cn/xxgk/xyfg.htm", "localPath": "reference/changji/raw/gym.jpg", "sourceType": "official", "usableForColor": true, "confidence": "medium",
-     "findings": "弧形屋面浅灰蓝 #8E9EBD/#AEBACB，绿树环绕 #415F38"},
-    {"id": "ref-dorm", "building": "学生宿舍", "url": "https://www.ccsfu.edu.cn/xxgk/xyfg.htm", "localPath": "reference/changji/raw/dorm.jpg", "sourceType": "official", "usableForColor": true, "confidence": "medium",
-     "findings": "楼体暖灰 #909E8F/#767560，窗面深，绿化 #B2BE77——各楼色彩差异需逐楼实测"},
-    {"id": "ref-teach", "building": "教学综合楼", "url": "https://www.ccsfu.edu.cn/xxgk/xyfg.htm", "localPath": "reference/changji/raw/teach.jpg", "sourceType": "official", "usableForColor": true, "confidence": "high",
-     "findings": "蓝玻璃幕墙 #4478B6/#3F8ACD + 深色框 #2C3752——注意：新校区部分教学楼确为玻璃幕墙，与'不得玻璃盒'的旧图书馆叙述需区分建筑"},
-    {"id": "ref-oldlib", "building": "旧图书馆/一期(砖红檐+淡黄墙)", "localPath": null, "sourceType": "photo", "usableForColor": false, "confidence": "low",
-     "rejectReason": "官网风光页该建筑图未提取到独立 URL；砖红檐+淡黄墙组合来自公开图文叙述，待人工提供实拍"},
-    {"id": "ref-hongyi", "building": "弘毅堂", "localPath": null, "sourceType": null, "usableForColor": false, "confidence": "low",
-     "rejectReason": "未找到可抓取实拍；颜色沿用叙述(暖白+红棕檐)，待实测"},
-    {"id": "ref-dunpin", "building": "敦品楼", "localPath": null, "sourceType": null, "usableForColor": false, "confidence": "low",
-     "rejectReason": "未找到可抓取实拍；黄白相间为校友口述，待实测"}
+    {
+      "id": "ref-gate",
+      "building": "南门/正门",
+      "url": "https://www.ccsfu.edu.cn/xxgk/xyfg.htm",
+      "localPath": "src/validation/color-audit/references/official_gate.jpg",
+      "sourceType": "official",
+      "title": "长吉校区正门（官网校园风光，资源 Last-Modified 2023-12-11）",
+      "licenseNote": "校方公开发布，仅作颜色/形态参考",
+      "usableForColor": true,
+      "confidence": "high",
+      "findings": "阶梯叠层块石：受光面中位 #CFC0B2，碑底 #DDD0BC，字色目标 #141719（黑色书法+黑英文）；无砖红腰带。用户锚点‘暖金校名’与实拍不符，记录为待确认冲突；本轮以官网为准。"
+    },
+    {
+      "id": "ref-axis",
+      "building": "求索大道",
+      "url": "https://www.ccsfu.edu.cn/xxgk/xyfg.htm",
+      "localPath": "reference/changji/raw/qiusuodadao.jpg",
+      "sourceType": "official",
+      "usableForColor": true,
+      "confidence": "high",
+      "findings": "松树轴线与主路；本轮未单独验收松树色。"
+    },
+    {
+      "id": "ref-oldlib",
+      "building": "旧图书馆/一期（#112，数据名‘图书馆’）",
+      "url": "https://www.zhihu.com/question/326898727",
+      "localPath": "src/validation/color-audit/references/zhihu_oldlib_06.jpg",
+      "sourceType": "public-photo",
+      "title": "知乎回答 @花先灿（编辑于 2019-06-13）",
+      "usableForColor": true,
+      "confidence": "medium",
+      "findings": "4–5层淡黄墙 (#C6B48F) + 砖红檐口/雨棚 (#7E4038) + 竖排金漆‘图书馆’。1400×1050 阴天手机照欠曝；HEX 经曝光归一，非直接像素；另存 07.jpg 同场景。"
+    },
+    {
+      "id": "ref-gym",
+      "building": "体育馆（#109，数据名‘体育学院’）",
+      "url": "https://www.ccsfu.edu.cn/xxgk/xyfg.htm",
+      "localPath": "src/validation/color-audit/references/official_gym.jpg",
+      "sourceType": "official",
+      "usableForColor": true,
+      "confidence": "medium",
+      "findings": "浅灰墙 #B5B7B1、浅灰弧形檐口带 #A5A7A2、蓝绿玻璃 #6298B5、白/浅灰基调；旧锚点‘灰蓝屋面’与实拍不符已废弃。模型为 OSM 矩形直檐，弧形未建模（形状未通过）。"
+    },
+    {
+      "id": "ref-gym-crosscheck",
+      "building": "体育馆交叉验证",
+      "url": "https://www.maigoo.com/tuku/510446.html",
+      "localPath": "src/validation/color-audit/references/maigoo_gym_crosscheck_2017.jpg",
+      "sourceType": "public-photo",
+      "title": "迈高校园图库 2017 相册",
+      "usableForColor": true,
+      "confidence": "medium",
+      "findings": "2017 同建筑弧形檐口/玻璃带，与官网 2023 同款；仅作 cross-check，不作主取样。"
+    },
+    {
+      "id": "ref-dorm",
+      "building": "学生宿舍（#122 第四学生公寓代表）",
+      "url": "https://www.ccsfu.edu.cn/xxgk/xyfg.htm",
+      "localPath": "src/validation/color-audit/references/official_dorm.jpg",
+      "sourceType": "official",
+      "usableForColor": true,
+      "confidence": "medium",
+      "findings": "米白/奶油墙 #E3DED2（原图高光过曝，取样避开）+ 蓝灰腰线/窗框 #8D9DB4；仅一张宿舍照，无法逐栋核对。"
+    },
+    {
+      "id": "ref-teach",
+      "building": "主楼/教学综合楼（#67）",
+      "url": "https://www.ccsfu.edu.cn/xxgk/xyfg.htm",
+      "localPath": "src/validation/color-audit/references/official_main_22222.jpg",
+      "sourceType": "official",
+      "title": "教学综合楼 22222.jpg（日间）",
+      "usableForColor": true,
+      "confidence": "high",
+      "findings": "暖灰白塔楼 #D7DEE4 + 中央蓝玻璃条带 #5886B1 + 灰色女儿墙；222.jpg 为蓝调时刻，明确弃用为中性取色。"
+    },
+    {
+      "id": "ref-newlib-2023-official",
+      "building": "新图书馆（官网 2023 图）",
+      "url": "https://www.ccsfu.edu.cn/xxgk/xyfg.htm",
+      "localPath": "src/validation/color-audit/references/official_newlib_2023_oldtower.jpg",
+      "sourceType": "official",
+      "title": "官网‘新图书馆’（实为旧塔楼，2023-12-11）",
+      "usableForColor": false,
+      "confidence": "medium",
+      "rejectReason": "与 2026 弧形红棕新馆不是同一代；不能作为 2026 新馆颜色依据，也不能据此断言 2026 新馆不存在/仍是塔楼。"
+    },
+    {
+      "id": "ref-newlib-2026-text",
+      "building": "新图书馆（2026 弧形）",
+      "url": "https://www.xiaohongshu.com/discovery/item/6a2fe7f4000000002103e6a5",
+      "localPath": null,
+      "sourceType": "text-only",
+      "title": "小红书笔记摘要（无登录态无法打开，404）",
+      "usableForColor": false,
+      "confidence": "low",
+      "findings": "检索摘要：‘盼了好久的学校新图书馆，明天就要和大家见面了。临湖而立的弧形红棕色建筑很有设计感，倒映在湖面景致格外雅致……’；仅文字，无图，不能取样。"
+    },
+    {
+      "id": "ref-hongyi",
+      "building": "弘毅堂（#66，数据名‘第三食堂’）",
+      "url": "https://m.sohu.com/a/167652031_579107/",
+      "localPath": "src/validation/color-audit/references/sohu_hongyi_01.jpg",
+      "sourceType": "public-photo",
+      "title": "搜狐转载长师官微《一起看看长春师范大学的弘毅堂究竟成什么样子了呢》2017-08-27",
+      "usableForColor": true,
+      "confidence": "medium",
+      "findings": "米色门架 #E9E0C5、蓝绿玻璃幕墙 #5A6F6E、红色‘弘毅堂’字 #994445；640×480，长师官微水印。不是灰白方楼。后续立面是否改造未知。"
+    },
+    {
+      "id": "ref-dunpin-text",
+      "building": "敦品阁（#125，数据名‘第一食堂’）",
+      "url": "https://mp.weixin.qq.com/s?__biz=MzUyMzA1MTg4NA==&mid=2247633472&idx=1&sn=9b906a86aac22775768539f895684529",
+      "localPath": null,
+      "sourceType": "text-only",
+      "title": "用户提供微信文章（返回验证码页）",
+      "usableForColor": false,
+      "confidence": "low",
+      "findings": "原文不可读；检索摘要文字‘黄白相间/温暖的色调/弧形屋檐’。无外观照片，不能取样；黄白为暂定代理色。"
+    },
+    {
+      "id": "ref-douyin-style",
+      "building": "抖音参考视频（风格/流程）",
+      "url": "https://www.douyin.com/video/7717577509395326586",
+      "localPath": "src/validation/color-audit/references/douyin_style/t054.jpg",
+      "sourceType": "video-style",
+      "title": "Day的作品·3D校园过程打包成skill（90.9s，1280×720）",
+      "usableForColor": false,
+      "confidence": "n/a",
+      "rejectReason": "视频演示校园为河北水利电力学院，不是长春师范大学长吉校区；且为教程录屏。仅作流程/低多边形风格参照，不用于任何颜色取样。已实际播放并截帧 23 张（t002–t090）。"
+    },
+    {
+      "id": "ref-northlake",
+      "building": "北湖新校区（2025 施工）",
+      "url": "https://www.ccsfu.edu.cn/info/1086/81060.htm",
+      "localPath": null,
+      "sourceType": "official-news",
+      "title": "9栋建筑主体全部封顶（2025-07-08）",
+      "usableForColor": false,
+      "confidence": "n/a",
+      "rejectReason": "位于长春北湖科技开发区易地新建项目，不是长吉校区；全部为绿网施工照，弃用。"
+    }
   ],
-  "auto_reject_rules": ["明显滤镜", "过曝", "遮挡主体", "分辨率过低", "水印覆盖关键色", "非长吉校区", "AI 生成图", "概念效果图冒充现状"]
+  "auto_reject_rules": [
+    "明显滤镜",
+    "过曝",
+    "遮挡主体",
+    "分辨率过低/水印覆盖关键色",
+    "非长吉校区",
+    "AI 生成图/概念效果图冒充现状",
+    "跨代建筑（2023 旧塔冒充 2026 新馆）"
+  ]
 }

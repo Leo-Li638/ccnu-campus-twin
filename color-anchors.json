@@ -1,20 +1,257 @@
 {
   "campus": "长春师范大学长吉校区",
   "updated": "2026-12-28",
-  "sampling": "官网实拍图聚类取样 + 区域中位色（剔除高光/阴影），脚本 validation/sample_colors.py，色卡 validation/color-audit/reference-swatches.png",
+  "sampling": "官网/公开实拍区域中位色（sRGB）；渲染审计用 CIEDE2000 对比 r2，详见 src/validation/color-audit/REPORT.md。颜色先按 sRGB→线性转换再进 PBR。",
   "anchors": [
-    {"id": "south-gate", "name": "南门叠层蘑菇石", "sampledHex": ["#A5A7A9 受光", "#636D77 阴影", "#717A85 中间调"], "form": "碑式校门：叠层蘑菇石，阶梯状轮廓起伏，无门洞柱墩", "confidence": "high", "sourceIds": ["ref-gate"]},
-    {"id": "gate-tablet", "name": "校名碑墙", "sampledHex": ["#D8D5C9 碑墙米黄", "#22221E 黑色书法字"], "form": "中部米黄石碑 + 黑字校名 + 黑色英文", "confidence": "high", "sourceIds": ["ref-gate"], "note": "暖金校名属概念方案，标 concept 不覆盖现状"},
-    {"id": "gate-flowers", "name": "碑前花坛", "sampledHex": ["红/黄/粉花卉簇"], "confidence": "high", "sourceIds": ["ref-gate"]},
-    {"id": "axis-pines", "name": "求索大道松树", "sampledHex": ["#737F5A 受光", "#51533E 背光"], "form": "轴线两侧 64 棵", "confidence": "high", "sourceIds": ["ref-axis"]},
-    {"id": "new-library", "name": "新图书馆", "sampledHex": ["#B9C8CE 塔楼浅灰白", "#01609F/#3B84B2 玻璃裙楼反光"], "form": "浅灰白高层塔楼 + 蓝玻璃裙楼 + 石砌裙房；'弧形红棕'叙述与实拍不符已弃用", "confidence": "high", "sourceIds": ["ref-newlib"]},
-    {"id": "old-library", "name": "旧图书馆/一期", "sampledHex": null, "estimated": ["墙 #F0E2C4", "檐 #A8554A"], "confidence": "low", "sourceIds": ["ref-oldlib"], "note": "待实测确认"},
-    {"id": "gym", "name": "体育馆", "sampledHex": ["#8E9EBD/#AEBACB 弧形屋面"], "confidence": "medium", "sourceIds": ["ref-gym"]},
-    {"id": "dorms", "name": "学生公寓区", "sampledHex": ["#909E8F", "#767560"], "form": "各楼色彩有差异，待逐楼实测", "confidence": "medium", "sourceIds": ["ref-dorm"]},
-    {"id": "teach-block", "name": "教学综合楼", "sampledHex": ["#4478B6/#3F8ACD 蓝玻璃幕墙"], "confidence": "high", "sourceIds": ["ref-teach"]},
-    {"id": "lake", "name": "翠柳湖", "sampledHex": ["#7DAAE3/#9DCCFC 晴水面", "#7F7767 岸石"], "confidence": "medium", "sourceIds": ["ref-lake"]},
-    {"id": "dunpin", "name": "敦品楼", "sampledHex": null, "estimated": "#F5D878 黄白相间", "confidence": "low", "sourceIds": ["ref-dunpin"], "note": "待实测确认"},
-    {"id": "hongyi", "name": "弘毅堂", "sampledHex": null, "estimated": ["墙 #EFE6D0", "檐 #9A5040"], "confidence": "low", "sourceIds": ["ref-hongyi"], "note": "待实测确认"}
+    {
+      "id": "south-gate",
+      "name": "南门叠层石材",
+      "sampledHex": [
+        "#CFC0B2 受光面中位",
+        "#B8AB9F r2渲染中位"
+      ],
+      "targetHex": "#CFC0B2",
+      "renderHex": "#B8AB9F",
+      "dE00": 5.8,
+      "form": "阶梯式叠层块石，逐块倒角+灰缝背板，中央/两侧门洞",
+      "confidence": "high",
+      "sourceIds": [
+        "ref-gate"
+      ],
+      "judge": "pass_color",
+      "note": "官网2023实拍；night Bloom 未验证"
+    },
+    {
+      "id": "gate-tablet",
+      "name": "校名碑墙/字色",
+      "sampledHex": [
+        "#DDD0BC 碑底",
+        "#141719 字色目标",
+        "#322D28 r2字中位（抗锯齿边缘）"
+      ],
+      "targetHex": "#DDD0BC / #141719",
+      "renderHex": "#D9C6B1 / #322D28",
+      "dE00": [
+        3.41,
+        9.59
+      ],
+      "form": "暖米黄碑底 + 黑色书法校名 + 黑色英文；无砖红腰带",
+      "confidence": "high",
+      "sourceIds": [
+        "ref-gate"
+      ],
+      "judge": "pass_color",
+      "note": "官网实拍与用户锚点‘暖金校名’冲突；本轮以官网 high 为准，未做金色，记录为待确认项"
+    },
+    {
+      "id": "old-library",
+      "name": "旧图书馆（淡黄墙+砖红檐）",
+      "sampledHex": [
+        "#C6B48F 淡黄墙（曝光归一中位）",
+        "#7E4038 砖红檐口（曝光归一中位）"
+      ],
+      "targetHex": [
+        "#C6B48F",
+        "#7E4038"
+      ],
+      "renderHex": [
+        "#C1B08D",
+        "#78413A"
+      ],
+      "dE00": [
+        1.26,
+        1.71
+      ],
+      "form": "4–5层淡黄墙，砖红檐口为独立材质槽（rough 0.93），竖排金漆馆名",
+      "confidence": "medium",
+      "sourceIds": [
+        "ref-oldlib"
+      ],
+      "judge": "pass_color",
+      "note": "参考为知乎@花先灿 2019 阴天欠曝实拍；取样做曝光归一，非直接像素值；屋檐/墙独立槽"
+    },
+    {
+      "id": "gym",
+      "name": "体育馆",
+      "sampledHex": [
+        "#B5B7B1 浅灰墙",
+        "#A5A7A2 檐口/弧形带",
+        "#6298B5 蓝绿玻璃"
+      ],
+      "targetHex": [
+        "#B5B7B1",
+        "#6298B5"
+      ],
+      "renderHex": [
+        "#B3B4B0",
+        "#5C8FA3"
+      ],
+      "dE00": [
+        1.42,
+        4.5
+      ],
+      "form": "浅灰长条体量 + 弧形屋檐 + 蓝绿玻璃带；模型为 OSM ring4 直檐矩形",
+      "confidence": "medium",
+      "sourceIds": [
+        "ref-gym",
+        "ref-gym-crosscheck"
+      ],
+      "judge": "pass_color_shape_fail",
+      "note": "颜色通过；弧形屋檐未建模，形状未通过；旧锚点‘灰蓝大屋面’已按官网实拍废弃"
+    },
+    {
+      "id": "dorms",
+      "name": "学生公寓区（#122 第四学生公寓代表）",
+      "sampledHex": [
+        "#E3DED2 米白墙",
+        "#8D9DB4 蓝灰腰线"
+      ],
+      "targetHex": [
+        "#E3DED2",
+        "#8D9DB4"
+      ],
+      "renderHex": [
+        "#DAD5CC",
+        "#8695AB"
+      ],
+      "dE00": [
+        2.42,
+        2.56
+      ],
+      "form": "米白墙（非纯白）+ 蓝灰横向腰线/竖向边条",
+      "confidence": "medium",
+      "sourceIds": [
+        "ref-dorm"
+      ],
+      "judge": "pass_color",
+      "note": "仅一栋代表；官网仅一张宿舍照，逐栋未核对"
+    },
+    {
+      "id": "main",
+      "name": "主楼/教学综合楼（#67）",
+      "sampledHex": [
+        "#D7DEE4 暖灰白墙",
+        "#5886B1 蓝玻璃条带"
+      ],
+      "targetHex": [
+        "#D7DEE4",
+        "#5886B1"
+      ],
+      "renderHex": [
+        "#D2D8DB",
+        "#5C84AA"
+      ],
+      "dE00": [
+        1.99,
+        1.4
+      ],
+      "form": "高大暖灰白塔楼 + 中央蓝玻璃条带 + 楼顶红色校名",
+      "confidence": "high",
+      "sourceIds": [
+        "ref-teach"
+      ],
+      "judge": "pass_color_limited_view",
+      "note": "官网 22222 日间；未用 222.jpg 蓝调时刻；新馆贴南侧，正南机位被挡；尚德广场未取景验证"
+    },
+    {
+      "id": "hongyi",
+      "name": "弘毅堂（#66）",
+      "sampledHex": [
+        "#E9E0C5 米色门架",
+        "#5A6F6E 蓝绿玻璃",
+        "#994445 红字"
+      ],
+      "targetHex": [
+        "#E9E0C5",
+        "#5A6F6E",
+        "#994445"
+      ],
+      "renderHex": [
+        "#D5CDB5",
+        "#586D6C",
+        "#894646"
+      ],
+      "dE00": [
+        4.5,
+        0.76,
+        3.65
+      ],
+      "form": "米色门架 + 蓝绿玻璃幕墙 + 红色‘弘毅堂’字；不是灰白方楼",
+      "confidence": "medium",
+      "sourceIds": [
+        "ref-hongyi"
+      ],
+      "judge": "pass_color",
+      "note": "搜狐/长师官微 2017-08-27 实拍，640×480；不排除后续改造"
+    },
+    {
+      "id": "new-library",
+      "name": "新图书馆（#68，2026 弧形）",
+      "sampledHex": null,
+      "estimated": [
+        "墙 #8A4C3E（借旧图檐口色+文字‘红棕’方向的代理，非取样）",
+        "玻璃 #6A8BBE（暂定）"
+      ],
+      "targetHex": [
+        "#8A4C3E",
+        "#6A8BBE"
+      ],
+      "renderHex": [
+        "#6B3C35",
+        "#658BB6"
+      ],
+      "dE00": [
+        8.05,
+        2.23
+      ],
+      "form": "临湖弧形红棕色建筑 + 蓝灰玻璃（2026 小红书文字）；模型为 3 段直墙玻璃带近似 + 红棕墙",
+      "confidence": "low",
+      "sourceIds": [
+        "ref-newlib-2026-text",
+        "ref-newlib-2023-official"
+      ],
+      "judge": "blocked",
+      "note": "官网 2023 图是旧塔（浅灰+蓝玻璃），与 2026 弧形新馆不是同一代；无 2026 同代实拍，不能验收；ΔE 只对暂定 target；模型湖在主楼北侧，距新馆约100m，临水反射未验"
+    },
+    {
+      "id": "dunpin",
+      "name": "敦品阁（#125）",
+      "sampledHex": null,
+      "estimated": [
+        "淡黄 #C6B48F（借旧图墙色代理）",
+        "米白 #D8D5C9"
+      ],
+      "targetHex": [
+        "#C6B48F",
+        "#D8D5C9"
+      ],
+      "renderHex": [
+        "#B6A684",
+        "#CDCABE"
+      ],
+      "dE00": [
+        4.11,
+        2.64
+      ],
+      "form": "文字线索‘黄白相间/温暖色调/弧形屋檐’；模型黄墙+米白檐/腰线/勒脚，弧形未建模",
+      "confidence": "low",
+      "sourceIds": [
+        "ref-dunpin-text"
+      ],
+      "judge": "blocked",
+      "note": "无外观实拍（微信原文验证码；图片搜索只有内景/食物）；#125 由 FPV 敦品阁映射；ΔE 仅对暂定色，不计入通过"
+    }
   ],
-  "pending_fieldwork": ["旧图书馆独立实拍", "敦品楼实拍", "弘毅堂实拍", "公寓逐楼色卡", "渲染截图ΔE2000 定量对比（需固定机位后拍摄）"]
+  "pending_fieldwork": [
+    "敦品阁外观实拍（日间、无滤镜、多角度）→ 解除 low/阻塞",
+    "2026 新图书馆临湖外观实拍 → 解除 low/阻塞；并确认与湖、主楼真实位置关系",
+    "体育馆弧形屋檐体量（本轮仅颜色通过）",
+    "尚德广场/主楼正面机位与广场铺装验收",
+    "南门夜景 Bloom 下石材是否泛蓝泛紫",
+    "旧图书馆日间正面实拍（当前 2019 阴天欠曝，medium）",
+    "弘毅堂 2025–2026 现状实拍（当前 2017 图，medium）",
+    "宿舍逐栋色卡（当前仅 #122 代表）",
+    "确认校名字色：官网实拍黑字 vs 用户锚点‘暖金校名’",
+    "确认是否要求严格 5500K 黑体白平衡（当前 sRGB 白/D65）"
+  ]
 }

@@ -1,0 +1,185 @@
+{
+ "round": "r1",
+ "rows": [
+  {
+   "key": "gate_stone",
+   "render": "#b9aca1",
+   "target": "#cfc0b2",
+   "dE00": 5.56,
+   "n": 25246,
+   "note": "官网正门石材中亮面"
+  },
+  {
+   "key": "gate_tablet",
+   "render": "#d9c6b1",
+   "target": "#ddd0bc",
+   "dE00": 3.41,
+   "n": 7620,
+   "note": "官网正门校名石底"
+  },
+  {
+   "key": "gate_ink",
+   "render": "#3c3732",
+   "target": "#141719",
+   "dE00": 12.14,
+   "n": 1629,
+   "note": "官网正门校名字色"
+  },
+  {
+   "key": "old_wall",
+   "render": "#b5a583",
+   "target": "#c6b48f",
+   "dE00": 4.4,
+   "n": 73384,
+   "note": "知乎旧图淡黄墙(曝光归一)"
+  },
+  {
+   "key": "old_eave",
+   "render": "#78413a",
+   "target": "#7e4038",
+   "dE00": 1.71,
+   "n": 16006,
+   "note": "知乎旧图砖红檐(曝光归一)"
+  },
+  {
+   "key": "dun_wall",
+   "render": "#b6a684",
+   "target": "#c6b48f",
+   "dE00": 4.11,
+   "n": 44150,
+   "note": "无实拍·暂定淡黄"
+  },
+  {
+   "key": "dun_trim",
+   "render": "#cdcabe",
+   "target": "#d8d5c9",
+   "dE00": 2.64,
+   "n": 13536,
+   "note": "无实拍·暂定米白"
+  },
+  {
+   "key": "new_wall",
+   "render": "#7c463b",
+   "target": "#8a4c3e",
+   "dE00": 3.52,
+   "n": 80849,
+   "note": "无实拍·文字方向暂定红棕"
+  },
+  {
+   "key": "new_glass",
+   "render": "#466f84",
+   "target": "#6a8bbe",
+   "dE00": 15.75,
+   "n": 11895,
+   "note": "无实拍·暂定玻璃"
+  },
+  {
+   "key": "gym_wall",
+   "render": "#a9aaa6",
+   "target": "#b5b7b1",
+   "dE00": 3.74,
+   "n": 20530,
+   "note": "官网体育馆浅灰墙"
+  },
+  {
+   "key": "gym_glass",
+   "render": "#3b717d",
+   "target": "#6298b5",
+   "dE00": 16.77,
+   "n": 16388,
+   "note": "官网体育馆蓝绿玻璃"
+  },
+  {
+   "key": "hon_wall",
+   "render": "#c3baa4",
+   "target": "#e9e0c5",
+   "dE00": 9.27,
+   "n": 50666,
+   "note": "搜狐/长师官微2017米色门架"
+  },
+  {
+   "key": "hon_glass",
+   "render": "#485a5a",
+   "target": "#5a6f6e",
+   "dE00": 7.56,
+   "n": 32836,
+   "note": "搜狐/长师官微2017玻璃"
+  },
+  {
+   "key": "hon_sign",
+   "render": "#884344",
+   "target": "#994445",
+   "dE00": 3.78,
+   "n": 432,
+   "note": "搜狐/长师官微2017红字"
+  },
+  {
+   "key": "main_wall",
+   "render": "#bcbfbf",
+   "target": "#d7dee4",
+   "dE00": 8.03,
+   "n": 18656,
+   "note": "官网22222墙面"
+  },
+  {
+   "key": "main_glass",
+   "render": "#526e94",
+   "target": "#5886b1",
+   "dE00": 9.64,
+   "n": 12046,
+   "note": "官网22222玻璃"
+  },
+  {
+   "key": "dorm_wall",
+   "render": "#cfcac0",
+   "target": "#e3ded2",
+   "dE00": 4.74,
+   "n": 83802,
+   "note": "官网宿舍米白墙"
+  },
+  {
+   "key": "dorm_trim",
+   "render": "#8695ab",
+   "target": "#8d9db4",
+   "dE00": 2.56,
+   "n": 24336,
+   "note": "官网宿舍蓝灰腰线"
+  }
+ ],
+ "per": {
+  "gate": [
+   5.56,
+   3.41,
+   12.14
+  ],
+  "old": [
+   4.4,
+   1.71
+  ],
+  "dun": [
+   4.11,
+   2.64
+  ],
+  "new": [
+   3.52,
+   15.75
+  ],
+  "gym": [
+   3.74,
+   16.77
+  ],
+  "hon": [
+   9.27,
+   7.56,
+   3.78
+  ],
+  "main": [
+   8.03,
+   9.64
+  ],
+  "dorm": [
+   4.74,
+   2.56
+  ]
+ }
+}
