@@ -144,6 +144,24 @@ body.photo #mmWrap,body.photo #roamHint,body.photo #fragHud{display:none !import
   animation:slide 1.4s ease-in-out infinite alternate;}
 @keyframes slide{0%{margin-left:-36%;}100%{margin-left:100%;}}
 
+/* 油漆泼溅面板 */
+.ctrl-row .rng{width:92px;height:4px;-webkit-appearance:none;appearance:none;background:rgba(39,216,255,.22);
+  border-radius:2px;outline:none;cursor:pointer;}
+.ctrl-row .rng::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;
+  background:var(--cyan);box-shadow:0 0 6px var(--cyan);cursor:pointer;}
+.ctrl-row .mini{font-family:inherit;font-size:11px;padding:4px 9px;border-radius:6px;border:1px solid var(--border);
+  background:rgba(39,216,255,.08);color:var(--cyan);cursor:pointer;letter-spacing:1px;}
+.ctrl-row .mini:hover{background:rgba(39,216,255,.22);color:#fff;}
+.paint-legend{padding:2px 0 0;font-size:10px;color:var(--sub);letter-spacing:.5px;line-height:1.5;}
+.paint-legend b{color:var(--gold);}
+.paint-recipe{margin-top:12px;padding:10px 12px;border:1px solid rgba(255,192,67,.35);border-radius:8px;
+  background:rgba(255,192,67,.06);}
+.paint-recipe .pr-cap{display:flex;justify-content:space-between;font-size:11px;letter-spacing:1px;color:var(--gold);margin-bottom:6px;}
+.paint-recipe .pr-cap span{color:var(--sub);font-size:10px;}
+.paint-recipe .pr-row{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:11px;color:var(--text);}
+.paint-recipe .swatch{width:14px;height:14px;border-radius:4px;box-shadow:0 0 0 1px rgba(255,255,255,.35) inset;flex:0 0 14px;}
+.paint-recipe .pr-name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
 @media (max-width:900px){
   .tc-left{display:none;} .tc-right{width:220px;}
   #topbar h1 em{display:none;} #bottombar .hint{display:none;}
@@ -173,6 +191,15 @@ body.photo #mmWrap,body.photo #roamHint,body.photo #fragHud{display:none !import
     <div class="ctrl-row"><span>楼名标注</span><div class="tgl on" id="tglLabel"></div></div>
     <div class="ctrl-row"><span>夜景灯光</span><div class="tgl" id="tglNight"></div></div>
   </div>
+  <div class="panel-cap" id="paintPanel">油漆泼溅 <small>PAINT SPLASH</small></div>
+  <div class="ctrl" id="paintCtrl">
+    <div class="ctrl-row"><span>泼溅渲染</span><div class="tgl on" id="tglPaint"></div></div>
+    <div class="ctrl-row"><span>油画后处理</span><div class="tgl on" id="tglPost"></div></div>
+    <div class="ctrl-row"><span>泼溅强度</span><input id="paintAmt" class="rng" type="range" min="0" max="120" value="100"></div>
+    <div class="ctrl-row"><span>调色板</span><button id="btnTheme" class="mini" type="button">写实漆</button></div>
+    <div class="ctrl-row"><span>逐栋上漆</span><button id="btnReplay" class="mini" type="button">▶ 重播</button></div>
+    <div class="paint-legend" id="paintLegend"></div>
+  </div>
 </div>
 
 <div class="tc-right">
@@ -191,6 +218,7 @@ body.photo #mmWrap,body.photo #roamHint,body.photo #fragHud{display:none !import
   <button id="btnPhoto" type="button">📷 拍照分享</button>
   <button id="btnChallenge" type="button">⏱ 90秒挑战</button>
   <button id="btnWeather" type="button">☀ 天气</button>
+  <button id="btnPaint" type="button">🎨 重新泼溅</button>
   <button id="btnHome" type="button">⟲ 重置视角</button>
   <button id="btn428" type="button" class="hot">📍 428 寝室 · Leo</button>
   <span class="hint" id="modeHint">左键旋转 · 滚轮缩放 · 点击建筑查看档案</span>
@@ -379,6 +407,8 @@ const texNight = makeWindowTex(true);
 /* ---------- 建筑合并几何 ---------- */
 const pos = [], uv = [], col = [], bid = [];
 const rpos = [], rcol = [];
+const harr = [], rseed = [], rh = [];   // 油漆泼溅：每顶点楼高 / 屋顶楼号种子
+const acc = [], racc = [];              // 油漆泼溅：每顶点「对侧配色」（墙→屋顶色，屋顶→墙色）
 const meta = [];
 const bboxes = [];   // 漫游碰撞用
 
@@ -411,14 +441,14 @@ D.buildings.forEach((b, i) => {
     const v0 = 0, v1 = h / 12.8;
     pos.push(px,0,pz, qx,0,qz, qx,h,qz,  px,0,pz, qx,h,qz, px,h,pz);
     uv.push(u0,v0, u1,v0, u1,v1,  u0,v0, u1,v1, u0,v1);
-    for (let t = 0; t < 6; t++){ col.push(tint.r, tint.g, tint.b); bid.push(i); }
+    for (let t = 0; t < 6; t++){ col.push(tint.r, tint.g, tint.b); bid.push(i); harr.push(h); acc.push(roofTint.r, roofTint.g, roofTint.b); }
   }
   for (let k = 1; k < n - 1; k++){
     const [ax, az] = PX(ring[0][0], ring[0][1]);
     const [bx, bz] = PX(ring[k][0], ring[k][1]);
     const [cx2, cz2] = PX(ring[k+1][0], ring[k+1][1]);
     rpos.push(ax,0,az, bx,0,bz, cx2,0,cz2);
-    for (let t = 0; t < 3; t++) rcol.push(roofTint.r, roofTint.g, roofTint.b);
+    for (let t = 0; t < 3; t++){ rcol.push(roofTint.r, roofTint.g, roofTint.b); rseed.push(i); rh.push(h); racc.push(tint.r, tint.g, tint.b); }
   }
   }
   const cx = ring.reduce((s,p)=>s+p[0],0)/n, cy = ring.reduce((s,p)=>s+p[1],0)/n;
@@ -438,6 +468,13 @@ bGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
 bGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
 bGeo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
 bGeo.setAttribute('aBid', new THREE.Uint32BufferAttribute(bid, 1));
+{
+  const seedArr = new Float32Array(bid.length);
+  for (let k = 0; k < bid.length; k++) seedArr[k] = bid[k];
+  bGeo.setAttribute('aSeed', new THREE.BufferAttribute(seedArr, 1));
+  bGeo.setAttribute('aH', new THREE.BufferAttribute(new Float32Array(harr), 1));
+  bGeo.setAttribute('aAcc', new THREE.Float32BufferAttribute(acc, 3));
+}
 bGeo.computeVertexNormals();
 const bMat = AUDIT
   ? new THREE.MeshStandardMaterial({
@@ -457,6 +494,9 @@ scene.add(buildingsMesh);
 const rGeo = new THREE.BufferGeometry();
 rGeo.setAttribute('position', new THREE.Float32BufferAttribute(rpos, 3));
 rGeo.setAttribute('color', new THREE.Float32BufferAttribute(rcol, 3));
+rGeo.setAttribute('aSeed', new THREE.BufferAttribute(new Float32Array(rseed), 1));
+rGeo.setAttribute('aH', new THREE.BufferAttribute(new Float32Array(rh), 1));
+rGeo.setAttribute('aAcc', new THREE.Float32BufferAttribute(racc, 3));
 rGeo.computeVertexNormals();
 const rMat = AUDIT
   ? new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.90, metalness: 0.0, side: THREE.DoubleSide})
@@ -464,6 +504,715 @@ const rMat = AUDIT
 const roofsMesh = new THREE.Mesh(rGeo, rMat);
 roofsMesh.receiveShadow = true;
 scene.add(roofsMesh);
+
+/* ============================================================================
+ * 油漆泼溅渲染引擎 · PAINT SPLASH ENGINE（2027-01-01）
+ * ----------------------------------------------------------------------------
+ * 以「颜料泼溅 / 油漆涂装」为核心视觉，对 907 栋建筑做逐栋差异化渲染：
+ *   1) 建筑材质注入（onBeforeCompile）：每栋楼独立 seed → 主/副/高光三色泼溅、
+ *      飞溅圆点（两档 cell 随机散点）、竖向流挂、刷痕深浅、逐栋「从楼顶浇下」的
+ *      上漆动画、夜景荧光漆自发光；
+ *   2) 屋顶：仅渲染态按 aH 抬升到楼顶（aSeed/aH 为每顶点属性），同步贴上漆面；
+ *   3) 颜料粒子：上漆动画期间的喷溅雨 + 点击建筑 / 重播时的爆喷 + 常态滴落（GPU Points）；
+ *   4) 后处理：自建 WebGLRenderTarget 管线（笔触抖动 / 色调分离 / Sobel 勾线 /
+ *      画布颗粒 / 暗角 / 线性→sRGB），只在泼溅模式下接管渲染；
+ *   5) 配色：默认「写实漆」—— 取每栋楼现实固有色（KEY_BUILDINGS / ANCHOR_OVERRIDES /
+ *      CATS 的墙面与屋面顶点色）派生同色系三档漆（主漆 / 提亮 / 罩白），保持
+ *      校园真实色彩识别；另附长师四色 / 霓虹夜 / 印象派三种撞色主题可切换；
+ *   6) 回退：?paint=0 或 ?legacy=1 或 ?audit=1 走原始渲染管线（颜色验收零影响）。
+ * ========================================================================== */
+const QS = new URLSearchParams(location.search);
+const PAINT_ON = !AUDIT && !LEGACY && QS.get('paint') !== '0';
+const PAINT_POST = PAINT_ON && QS.get('post') !== '0';
+
+/* ---------- 调色板主题（8 色 / 组） ---------- */
+const PALETTES = [
+  { name: '长师四色', sub: '校徽印泥原色',
+    colors: [
+      ['#c23a3a', '印章红'], ['#2b4a8c', '普鲁士蓝'], ['#d8a13c', '土黄金'], ['#5a8c3c', '草茜绿'],
+      ['#2fa8d8', '晴空青'], ['#ff7a3c', '暖橙'], ['#7b4bd8', '紫罗兰'], ['#f2ecdf', '象牙白'],
+    ] },
+  { name: '霓虹夜', sub: '赛博荧光漆',
+    colors: [
+      ['#ff2d7a', '霓虹洋红'], ['#00e5ff', '电光青'], ['#b4ff00', '酸性绿'], ['#ffd400', '钠灯黄'],
+      ['#7a5cff', '电紫'], ['#ff6a00', '熔岩橙'], ['#00ff9d', '极光绿'], ['#f4f7ff', '钛白'],
+    ] },
+  { name: '印象派', sub: '梵高 · 莫奈色盘',
+    colors: [
+      ['#1f5fa8', '钴蓝'], ['#f2c744', '铬黄'], ['#e2572b', '朱红'], ['#2e8b57', '翡翠绿'],
+      ['#8e5bb5', '紫丁香'], ['#f7a1c4', '玫瑰粉'], ['#f7efe0', '奶油白'], ['#1b3a6b', '午夜蓝'],
+    ] },
+];
+let paletteIdx = 0;
+/* 主题：0 = 写实漆（默认，建筑现实配色派生）；1..3 = 撞色调色板 */
+const THEMES = [
+  { name: '写实漆',   sub: '建筑现实固有色 · 同色系泼溅', real: true },
+  { name: '长师四色', sub: '校徽印泥原色 · 撞色涂鸦',     real: false, pal: 0 },
+  { name: '霓虹夜',   sub: '赛博荧光漆 · 撞色涂鸦',       real: false, pal: 1 },
+  { name: '印象派',   sub: '梵高 · 莫奈色盘 · 撞色涂鸦',  real: false, pal: 2 },
+];
+let themeIdx = 0;
+
+/* ---------- CPU 侧同款哈希（与 GLSL 对齐 → 粒子/档案配色和楼面一致） ---------- */
+const fr = x => x - Math.floor(x);
+function h11f(p){ p = fr(p * 0.1031); p = p * (p + 33.33); p = p * (p + p); return fr(p); }
+
+/* ---------- 共享 uniform ---------- */
+const SPL = {
+  uTime:   { value: 0 },
+  uPaint:  { value: 0 },
+  uSplash: { value: 1 },
+  uNight:  { value: 0 },
+  uRealMix:{ value: 1 },
+  uPal:    { value: new Float32Array(24) },
+};
+
+/* ---------- GLSL：公共函数 ---------- */
+const SPLASH_VERT_DECL = `
+attribute float aSeed;
+attribute float aH;
+attribute vec3 aAcc;
+varying vec3 vSplW;
+varying float vSplSeed;
+varying float vSplH;
+varying vec3 vSplBase;
+varying vec3 vSplAcc;
+`;
+
+const SPLASH_GLSL_HEAD = `
+uniform float uTime;
+uniform float uPaint;
+uniform float uSplash;
+uniform float uNight;
+uniform float uRealMix;
+uniform vec3 uPal[8];
+
+varying vec3 vSplW;
+varying float vSplSeed;
+varying float vSplH;
+varying vec3 vSplBase;
+varying vec3 vSplAcc;
+
+// 同色系调色：sat 饱和度增益 / val 明度增益
+vec3 spl_adj(vec3 c, float sat, float val){
+  float l = dot(c, vec3(0.299, 0.587, 0.114));
+  return clamp(mix(vec3(l), c, sat) * val, 0.0, 1.0);
+}
+
+float spl_h11(float p){ p = fract(p * 0.1031); p *= p + 33.33; p *= p + p; return fract(p); }
+float spl_h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+float spl_n2(vec2 p){
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(spl_h21(i), spl_h21(i + vec2(1.0, 0.0)), f.x),
+             mix(spl_h21(i + vec2(0.0, 1.0)), spl_h21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float spl_fbm(vec2 p){
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 3; i++){ s += a * spl_n2(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p; a *= 0.5; }
+  return s;
+}
+vec3 spl_pal(float k){
+  float m = mod(floor(k + 0.5), 8.0);
+  vec3 c = uPal[0];
+  if (m > 0.5) c = uPal[1];
+  if (m > 1.5) c = uPal[2];
+  if (m > 2.5) c = uPal[3];
+  if (m > 3.5) c = uPal[4];
+  if (m > 4.5) c = uPal[5];
+  if (m > 5.5) c = uPal[6];
+  if (m > 6.5) c = uPal[7];
+  return c;
+}
+float spl_dots(vec2 p, float cell, float dens){
+  vec2 g = p / cell;
+  vec2 gi = floor(g), gf = fract(g);
+  float acc = 0.0;
+  for (int j = -1; j <= 1; j++){
+    for (int i = -1; i <= 1; i++){
+      vec2 o = vec2(float(i), float(j));
+      vec2 cid = gi + o + 31.7;
+      if (spl_h21(cid) < dens){
+        vec2 cc = o + 0.5 + (vec2(spl_h21(cid + 3.1), spl_h21(cid + 8.7)) - 0.5) * 0.86;
+        float r = 0.07 + 0.24 * spl_h21(cid + 5.9);
+        acc = max(acc, 1.0 - smoothstep(r * 0.84, r, length(gf - cc)));
+      }
+    }
+  }
+  return acc;
+}
+`;
+
+const SPLASH_GLSL_BODY = `
+vec3 splCol = vec3(0.0);
+float splMask = 0.0;
+{
+  float s1 = spl_h11(vSplSeed * 0.713 + 1.7);
+  float s2 = spl_h11(vSplSeed * 0.371 + 4.1);
+  float s3 = spl_h11(vSplSeed * 0.913 + 7.3);
+  vec2  so = vec2(s1, s2) * 47.0;
+
+  // 立面坐标（世界米制）：墙面用 x/z 混合投影 + 高度（跨转角连续）；屋顶用 xz 平面
+#ifdef SPLASH_ROOF
+  vec2 P = vSplW.xz * 0.9 + so * 0.35;
+#else
+  vec2 P = vec2(vSplW.x * 0.72 + vSplW.z * 0.69, vSplW.y);
+#endif
+
+  // 逐栋上漆：order 决定起喷时刻，油漆从楼顶浇到楼脚
+  float order = spl_h11(vSplSeed * 1.31 + 2.0);
+  float bt = clamp((uPaint - order * 0.50) / 0.42, 0.0, 1.0);
+  float bte = bt * bt * (3.0 - 2.0 * bt);
+  float frontN = spl_fbm(vec2(P.x * 0.42, 5.2) + so);
+  float front = mix(vSplH + 12.0, -14.0, bte) + (frontN - 0.45) * 11.0 * (1.0 - bte * 0.88);
+  float cov = smoothstep(front - 1.6, front + 1.2, vSplW.y);
+
+  // 窗格保护：玻璃(暗)处只吃薄漆，墙体吃满漆；屋顶直接吃满漆
+#ifdef SPLASH_ROOF
+  float wallK = 1.0;
+#else
+  float wallK = smoothstep(0.09, 0.44, dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)));
+#endif
+
+  // 主泼溅场：双域扭曲 fbm → 两条独立分割线（避免斑马纹）
+  vec2 q = P * 0.115 + so;
+  vec2 wv = vec2(spl_fbm(q * 2.0 + 1.7), spl_fbm(q * 2.0 + 9.1)) - 0.45;
+  float fA = spl_fbm(q * 1.35 + wv * 1.25);
+  float fB = spl_fbm(q * 1.62 + 11.3 - wv * 0.95);
+  fA = clamp((fA - 0.43) * 2.3 + 0.5, 0.0, 1.0);
+  fB = clamp((fB - 0.43) * 2.5 + 0.5, 0.0, 1.0);
+
+  float L2 = smoothstep(0.47, 0.51, fA);
+  float L3 = smoothstep(0.60, 0.64, fB);
+
+  // 每栋楼配色：默认取现实固有色（vSplBase = 墙面/屋面顶点色，vSplAcc = 屋顶/墙面对侧色）
+  float pk = floor(s3 * 8.0);
+  vec3 cA, cB, cC, cD;
+  if (uRealMix > 0.5){
+    vec3 b = vSplBase;
+    vec3 acc = vSplAcc;
+    cA = spl_adj(b, 1.75, 0.52);                       // 深色漆：原色压深提饱和
+    cB = spl_adj(b, 1.12, 1.02);                       // 原色漆：接近现实固有色
+    cC = spl_adj(b, 0.60, 1.45);                       // 罩白高光
+    cC = mix(cC, vec3(0.96, 0.93, 0.86), 0.30);
+    cD = spl_adj(acc, 1.55, 0.92);                     // 点缀漆：取该楼屋顶/墙面真实色（砖红檐、蓝顶…）
+  } else {
+    cA = spl_pal(pk);
+    cB = spl_pal(pk + 2.0 + floor(s1 * 3.0));
+    cC = spl_pal(pk + 5.0 + floor(s2 * 2.0));
+    cD = spl_pal(pk + 3.0 + floor(s1 * 2.0));
+  }
+
+  // 色块：以原色漆为底 → 深色区 / 罩白高光 / 屋顶色点缀，全部硬边
+  float L_deep  = 1.0 - smoothstep(0.34, 0.38, fA);
+  float L_white = smoothstep(0.68, 0.72, fA);
+  float L_acc   = smoothstep(0.62, 0.66, fB);
+
+  vec3 col = cB;
+  col = mix(col, cA, L_deep * 0.92);
+  col = mix(col, cC, L_white * 0.90);
+  col = mix(col, cD, L_acc * 0.90);
+
+  // 刷痕：方向性噪声 + 深浅
+  float stroke = spl_n2(vec2(P.x * 1.35 + P.y * 0.42, P.y * 0.28 + 2.7) + so);
+  col *= 0.86 + 0.28 * stroke;
+
+#ifndef SPLASH_ROOF
+  // 竖向流挂（漆泪）：只在墙面（竖直面）出现，用点缀漆色
+  float dn = spl_n2(vec2(P.x * 1.9, P.y * 0.06) + so * 0.7);
+  float dn2 = spl_n2(vec2(P.x * 0.5, 3.1) + so * 1.3);
+  float drip = smoothstep(0.58, 0.63, dn) * smoothstep(0.30, 0.44, dn2);
+  col = mix(col, cD, drip * 0.92);
+#endif
+
+  // 飞溅圆点（大小两档 cell 随机散落，硬边）：小点罩白、大点点缀色
+  if (cov > 0.002){
+    float dotS = spl_dots(P + so * 1.9, 1.85, 0.22);
+    float dotL = spl_dots(P * 0.71 + 23.1 + so, 6.5, 0.16);
+    col = mix(col, cC, dotS * 0.95);
+    col = mix(col, cD, dotL * 0.95);
+    col = mix(col, col * 1.25 + 0.05, max(dotS, dotL) * 0.20);
+  }
+
+  splCol = clamp(col, 0.0, 1.0);
+  splMask = clamp(cov * wallK * uSplash, 0.0, 1.0);
+  diffuseColor.rgb = mix(diffuseColor.rgb, splCol, splMask * 0.94);
+}
+`;
+
+const SPLASH_GLSL_EMISSIVE = `
+totalEmissiveRadiance += splCol * splMask * uNight * (0.85 + 0.35 * sin(uTime * 1.8 + vSplSeed * 2.1));
+`;
+
+/* ---------- 材质注入 ---------- */
+function attachSplash(mat, raiseRoof){
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, SPL);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\n' + SPLASH_VERT_DECL)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n' +
+        (raiseRoof ? 'transformed.y += aH;\n' : '') +
+        'vSplW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvSplSeed = aSeed;\nvSplH = aH;\n' +
+        '#ifdef USE_COLOR\nvSplBase = color;\n#else\nvSplBase = vec3(0.8);\n#endif\nvSplAcc = aAcc;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\n' + SPLASH_GLSL_HEAD)
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + SPLASH_GLSL_BODY)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + SPLASH_GLSL_EMISSIVE);
+    if (raiseRoof) sh.fragmentShader = '#define SPLASH_ROOF\n' + sh.fragmentShader;
+  };
+  mat.customProgramCacheKey = () => 'ccnu-splash-v1-' + (raiseRoof ? 'roof' : 'wall');
+  mat.needsUpdate = true;
+}
+
+/* ---------- 主题切换（写实漆 / 撞色调色板） ---------- */
+let themeColors3 = [];
+
+/* 建筑现实固有色（与几何体生成同源：KEY_BUILDINGS / ANCHOR_OVERRIDES / CATS） */
+function baseWallColor(i){
+  const b = D.buildings[i];
+  const keyCfg = LEGACY ? null : KEY_BUILDINGS[i];
+  const ov = keyCfg || ANCHOR_OVERRIDES[b.name];
+  return new THREE.Color(ov ? ov.wall : meta[i].cat.wall);      // 线性工作色
+}
+function baseRoofColor(i){
+  const b = D.buildings[i];
+  const keyCfg = LEGACY ? null : KEY_BUILDINGS[i];
+  const ov = keyCfg || ANCHOR_OVERRIDES[b.name];
+  return new THREE.Color(ov ? ov.roof : meta[i].cat.roof);
+}
+/* 同色系调色（与 GLSL spl_adj 同公式） */
+function adjColor(c, sat, val){
+  const l = c.r * 0.299 + c.g * 0.587 + c.b * 0.114;
+  const out = new THREE.Color(
+    Math.min(1, Math.max(0, (l + (c.r - l) * sat) * val)),
+    Math.min(1, Math.max(0, (l + (c.g - l) * sat) * val)),
+    Math.min(1, Math.max(0, (l + (c.b - l) * sat) * val)));
+  return out;
+}
+const hexOf = c => '#' + c.getHexString();
+
+function setTheme(i){
+  themeIdx = ((i % THEMES.length) + THEMES.length) % THEMES.length;
+  const th = THEMES[themeIdx];
+  SPL.uRealMix.value = th.real ? 1 : 0;
+  if (!th.real){
+    const pal = PALETTES[th.pal];
+    const arr = SPL.uPal.value;
+    themeColors3 = [];
+    for (let k = 0; k < 8; k++){
+      const c = new THREE.Color(pal.colors[k][0]);
+      c.toArray(arr, k * 3);          // 线性工作色写入 uniform
+      themeColors3.push(c);
+    }
+  }
+  const btn = $('btnTheme');
+  if (btn) btn.textContent = th.name;
+  const lg = $('paintLegend');
+  if (lg) lg.innerHTML = `<b>${th.name}</b> · ${th.sub}`;
+  if (window.__profileIdx != null){
+    const pr = $('profile');
+    if (pr && pr.querySelector('.paint-recipe')) showProfile(window.__profileIdx);
+  }
+}
+/* 兼容旧名 */
+function setPalette(i){ setTheme(i + 1); }
+
+/* ---------- 单栋楼「油漆配方」（与 shader 同款哈希/同款公式，供档案面板/粒子取色） ---------- */
+function paintRecipe(i){
+  const s1 = h11f(i * 0.713 + 1.7), s2 = h11f(i * 0.371 + 4.1), s3 = h11f(i * 0.913 + 7.3);
+  const th = THEMES[themeIdx];
+  if (th.real){
+    const w = baseWallColor(i), r = baseRoofColor(i);
+    const cA = adjColor(w, 1.75, 0.52);
+    const cB = adjColor(w, 1.12, 1.02);
+    const cC = adjColor(w, 0.60, 1.45).lerp(new THREE.Color(0.96, 0.93, 0.86), 0.30);
+    const cD = adjColor(r, 1.55, 0.92);
+    return {
+      main:   [hexOf(cA), '深色漆 · 原色压深'],
+      second: [hexOf(cB), '原色漆 · 现实固有色'],
+      hi:     [hexOf(cC), '罩白 · 高光'],
+      accent: [hexOf(cD), '点缀漆 · 屋顶色'],
+      colors: [cA, cB, cC, cD],
+      order:  h11f(i * 1.31 + 2.0),
+    };
+  }
+  const pal = PALETTES[th.pal].colors;
+  const ka = Math.floor(s3 * 8) % 8;
+  const kb = (ka + 2 + Math.floor(s1 * 3)) % 8;
+  const kc = (ka + 5 + Math.floor(s2 * 2)) % 8;
+  const kd = (ka + 3 + Math.floor(s1 * 2)) % 8;
+  return {
+    main: pal[ka], second: pal[kb], hi: pal[kc], accent: pal[kd],
+    colors: [new THREE.Color(pal[ka][0]), new THREE.Color(pal[kb][0]), new THREE.Color(pal[kc][0]), new THREE.Color(pal[kd][0])],
+    order: h11f(i * 1.31 + 2.0),
+  };
+}
+
+/* ============================================================================
+ * 颜料粒子系统（飞溅 / 浇盖喷溅 / 屋顶滴落）
+ * ========================================================================== */
+const P_MAX = 1600;
+const pGeo = new THREE.BufferGeometry();
+const pPos = new Float32Array(P_MAX * 3);
+const pColArr = new Float32Array(P_MAX * 3);
+const pSizeArr = new Float32Array(P_MAX);
+const pAlphaArr = new Float32Array(P_MAX);
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+pGeo.setAttribute('aColor', new THREE.BufferAttribute(pColArr, 3));
+pGeo.setAttribute('aSize', new THREE.BufferAttribute(pSizeArr, 1));
+pGeo.setAttribute('aAlpha', new THREE.BufferAttribute(pAlphaArr, 1));
+const pVel = new Float32Array(P_MAX * 3);
+const pLife = new Float32Array(P_MAX);
+const pLifeMax = new Float32Array(P_MAX);
+let pHead = 0, pAlive = 0;
+const pMat = new THREE.ShaderMaterial({
+  uniforms: { uPxScale: { value: 800 } },
+  vertexShader: `
+    attribute float aSize;
+    attribute float aAlpha;
+    attribute vec3 aColor;
+    uniform float uPxScale;
+    varying vec3 vPC;
+    varying float vPA;
+    void main(){
+      vPC = aColor; vPA = aAlpha;
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      gl_PointSize = aSize * uPxScale / max(12.0, -mv.z);
+      gl_Position = projectionMatrix * mv;
+    }`,
+  fragmentShader: `
+    varying vec3 vPC;
+    varying float vPA;
+    void main(){
+      vec2 d = gl_PointCoord - 0.5;
+      float a = smoothstep(0.5, 0.26, length(d)) * vPA;
+      if (a < 0.02) discard;
+      gl_FragColor = vec4(vPC, a);
+    }`,
+  transparent: true, depthWrite: false, depthTest: true,
+});
+const paintPts = new THREE.Points(pGeo, pMat);
+paintPts.frustumCulled = false;
+paintPts.renderOrder = 8;
+
+if (PAINT_ON){
+  scene.add(paintPts);
+  attachSplash(bMat, false);
+  attachSplash(rMat, true);
+  setTheme(0);
+}
+
+function spawnPaint(x, y, z, n, opt){
+  if (!PAINT_ON) return;
+  opt = opt || {};
+  const sp = opt.speed ?? 9, up = opt.up ?? 7, life = opt.life ?? 1.3;
+  const size = opt.size ?? 0.55, rad = opt.rad ?? 1.6;
+  const cols = opt.cols && opt.cols.length ? opt.cols : themeColors3;
+  for (let k = 0; k < n; k++){
+    const i = pHead; pHead = (pHead + 1) % P_MAX;
+    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * rad;
+    pPos[i * 3] = x + Math.cos(a) * r;
+    pPos[i * 3 + 1] = y + Math.random() * 1.2;
+    pPos[i * 3 + 2] = z + Math.sin(a) * r;
+    const va = Math.random() * Math.PI * 2, vs = sp * (0.25 + Math.random() * 0.95);
+    pVel[i * 3] = Math.cos(va) * vs;
+    pVel[i * 3 + 1] = up * (0.35 + Math.random() * 1.05);
+    pVel[i * 3 + 2] = Math.sin(va) * vs;
+    const c = cols[(Math.random() * cols.length) | 0];
+    pColArr[i * 3] = c.r; pColArr[i * 3 + 1] = c.g; pColArr[i * 3 + 2] = c.b;
+    pSizeArr[i] = size * (0.55 + Math.random() * 1.05);
+    pAlphaArr[i] = 1;
+    pLife[i] = pLifeMax[i] = life * (0.6 + Math.random() * 0.8);
+  }
+}
+
+function paintParticlesTick(dt){
+  if (!PAINT_ON) return;
+  let any = false;
+  for (let i = 0; i < P_MAX; i++){
+    if (pLife[i] <= 0) continue;
+    any = true;
+    pLife[i] -= dt;
+    if (pLife[i] <= 0){ pAlphaArr[i] = 0; pSizeArr[i] = 0; continue; }
+    pVel[i * 3 + 1] -= 24 * dt;
+    pPos[i * 3] += pVel[i * 3] * dt;
+    pPos[i * 3 + 1] += pVel[i * 3 + 1] * dt;
+    pPos[i * 3 + 2] += pVel[i * 3 + 2] * dt;
+    if (pPos[i * 3 + 1] < 0.35){
+      pPos[i * 3 + 1] = 0.35;
+      pVel[i * 3 + 1] *= -0.18; pVel[i * 3] *= 0.5; pVel[i * 3 + 2] *= 0.5;
+    }
+    pAlphaArr[i] = Math.min(1, pLife[i] / (pLifeMax[i] * 0.45));
+  }
+  if (any){
+    pGeo.attributes.position.needsUpdate = true;
+    pGeo.attributes.aColor.needsUpdate = true;
+    pGeo.attributes.aSize.needsUpdate = true;
+    pGeo.attributes.aAlpha.needsUpdate = true;
+  }
+}
+
+function paintBurstAtBuilding(i, n){
+  if (!PAINT_ON || !meta[i]) return;
+  const m = meta[i];
+  const rec = paintRecipe(i);
+  const cols = rec.colors;
+  spawnPaint(m.cx, m.h + 0.5, -m.cy, n || 46, { speed: 16, up: 13, life: 1.6, size: 0.75, rad: Math.max(2, Math.sqrt(m.area) * 0.45), cols: cols });
+  spawnPaint(m.cx, m.h + 0.5, -m.cy, Math.round((n || 46) * 0.5), { speed: 24, up: 6, life: 1.2, size: 0.45, rad: 1.2, cols: cols });
+}
+
+/* ============================================================================
+ * 后处理管线（RenderTarget → 油画全屏 Pass）
+ * ========================================================================== */
+const POST_VS = `
+varying vec2 vUv;
+void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
+`;
+const POST_FS = `
+uniform sampler2D tDiffuse;
+uniform vec2 uRes;
+uniform float uTime;
+uniform float uPost;
+uniform float uVig;
+varying vec2 vUv;
+
+float ph21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+float pn2(vec2 p){
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(ph21(i), ph21(i + vec2(1.0, 0.0)), f.x), mix(ph21(i + vec2(0.0, 1.0)), ph21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float pluma(vec3 c){ return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+vec3 toSRGB(vec3 c){
+  c = clamp(c, 0.0, 1.0);
+  return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
+}
+float scenL(vec2 uv){ return pluma(texture2D(tDiffuse, uv).rgb); }
+
+void main(){
+  vec2 uv = vUv;
+  vec2 px = 1.0 / uRes;
+  vec2 asp = vec2(uRes.x / uRes.y, 1.0);
+
+  // 1) 笔触：低频噪声轻推采样坐标（手绘抖动）
+  vec2 wob = vec2(pn2(uv * asp * 26.0 + 3.7), pn2(uv * asp * 26.0 + 11.3)) - 0.5;
+  vec2 uv2 = uv + wob * px * (0.8 + 1.7 * uPost);
+  vec3 col = texture2D(tDiffuse, uv2).rgb;
+
+  // 2) 色调分离（油画色块，按通道量化）
+  vec3 q = floor(col * 11.0 + 0.5) / 11.0;
+  col = mix(col, q, 0.28 * uPost);
+
+  // 3) Sobel 勾线（手绘轮廓）
+  float l00 = scenL(uv2 + px * vec2(-1.0, -1.0));
+  float l10 = scenL(uv2 + px * vec2( 0.0, -1.0));
+  float l20 = scenL(uv2 + px * vec2( 1.0, -1.0));
+  float l01 = scenL(uv2 + px * vec2(-1.0,  0.0));
+  float l21 = scenL(uv2 + px * vec2( 1.0,  0.0));
+  float l02 = scenL(uv2 + px * vec2(-1.0,  1.0));
+  float l12 = scenL(uv2 + px * vec2( 0.0,  1.0));
+  float l22 = scenL(uv2 + px * vec2( 1.0,  1.0));
+  float gx = -l00 - 2.0 * l10 - l20 + l02 + 2.0 * l12 + l22;
+  float gy = -l00 - 2.0 * l01 - l02 + l20 + 2.0 * l21 + l22;
+  float edge = clamp(sqrt(gx * gx + gy * gy) * 2.6, 0.0, 1.0);
+  col = mix(col, col * 0.38, edge * 0.5 * uPost);
+
+  // 4) 饱和度（颜料更艳）
+  float lum = pluma(col);
+  col = mix(vec3(lum), col, 1.0 + 0.16 * uPost);
+
+  // 5) 暗角
+  float d = length((uv - 0.5) * vec2(1.06, 1.0));
+  col *= 1.0 - uVig * 0.55 * smoothstep(0.30, 0.86, d);
+
+  // 6) 画布颗粒 + 纸纹（在 sRGB 域加，暗部不被放大）
+  vec3 s = toSRGB(col);
+  float grain = ph21(floor(uv * uRes)) - 0.5;
+  float fiber = pn2(uv * asp * 420.0) - 0.5;
+  s += (grain * 0.020 + fiber * 0.012) * uPost;
+
+  gl_FragColor = vec4(s, 1.0);
+}
+`;
+
+let paintRT = null, postMat = null, postScene = null, postCam = null;
+const POST_U = { uPost: { value: 1 }, uVig: { value: 0.5 } };
+
+function initPostPipeline(w, h){
+  paintRT = new THREE.WebGLRenderTarget(w, h, {
+    minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter,
+    depthBuffer: true, stencilBuffer: false, samples: 4,
+  });
+  postMat = new THREE.ShaderMaterial({
+    uniforms: {
+      tDiffuse: { value: paintRT.texture },
+      uRes: { value: new THREE.Vector2(w, h) },
+      uTime: SPL.uTime, uPost: POST_U.uPost, uVig: POST_U.uVig,
+    },
+    vertexShader: POST_VS, fragmentShader: POST_FS,
+    depthTest: false, depthWrite: false,
+  });
+  postScene = new THREE.Scene();
+  postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
+}
+
+const _db = new THREE.Vector2();
+function paintEnsureSize(){
+  renderer.getDrawingBufferSize(_db);
+  const w = Math.max(2, _db.x | 0), h = Math.max(2, _db.y | 0);
+  if (!paintRT) initPostPipeline(w, h);
+  else if (paintRT.width !== w || paintRT.height !== h){
+    paintRT.setSize(w, h);
+    postMat.uniforms.uRes.value.set(w, h);
+  }
+  pMat.uniforms.uPxScale.value = h / (2 * Math.tan(camera.fov * Math.PI / 360));
+}
+
+/* ============================================================================
+ * 逐栋上漆动画 + 重播
+ * ========================================================================== */
+const paintAnim = { start: -1, dur: 4.3, running: false };
+let paintBurstQ = [];
+let sprayAcc = 0, dripAcc = 0;
+
+function replayPaint(delay, dur){
+  if (!PAINT_ON) return;
+  paintAnim.dur = dur || 4.3;
+  paintAnim.start = clock.elapsedTime + (delay ?? 0.15);
+  paintAnim.running = true;
+  SPL.uPaint.value = 0;
+  // 排程：动画期间随机挑楼「喷漆」，时刻对齐 shader 里该楼的 order
+  paintBurstQ = [];
+  const n = Math.min(170, D.buildings.length);
+  for (let k = 0; k < n; k++){
+    const i = (Math.random() * D.buildings.length) | 0;
+    const order = h11f(i * 1.31 + 2.0);
+    paintBurstQ.push({ t: paintAnim.dur * (order * 0.50 + 0.06), i: i });
+  }
+  paintBurstQ.sort((a, b) => a.t - b.t);
+}
+
+function paintTick(dt){
+  SPL.uTime.value = clock.elapsedTime;
+  if (paintAnim.running){
+    const el = clock.elapsedTime - paintAnim.start;
+    const t = el / paintAnim.dur;
+    SPL.uPaint.value = Math.min(1, Math.max(0, t));
+    if (t >= 1) paintAnim.running = false;
+    while (paintBurstQ.length && paintBurstQ[0].t <= el){
+      const q = paintBurstQ.shift();
+      paintBurstAtBuilding(q.i, 30 + ((Math.random() * 26) | 0));
+    }
+    // 动画期间全场「漆雨」：随机楼顶往下浇
+    sprayAcc += dt * 34;
+    while (sprayAcc >= 1){
+      sprayAcc -= 1;
+      const i = (Math.random() * D.buildings.length) | 0;
+      const m = meta[i];
+      if (!m) continue;
+      const rec = paintRecipe(i);
+      spawnPaint(m.cx, m.h, -m.cy, 1, { speed: 3, up: 2.5, life: 1.9, size: 0.5, rad: Math.max(1.2, Math.sqrt(m.area) * 0.35), cols: rec.colors });
+    }
+  } else {
+    // 完成后常态滴漆：最近的几栋楼屋檐滴落
+    dripAcc += dt * 7;
+    while (dripAcc >= 1){
+      dripAcc -= 1;
+      let bi = -1, bd = 1e9;
+      for (let k = 0; k < 4; k++){
+        const i = (Math.random() * D.buildings.length) | 0;
+        const m = meta[i];
+        if (!m) continue;
+        const dx = m.cx - camera.position.x, dz = -m.cy - camera.position.z;
+        const d = Math.hypot(dx, dz);
+        if (d < bd && d < 900){ bd = d; bi = i; }
+      }
+      if (bi >= 0) paintBurstAtBuildingDrop(bi);
+    }
+  }
+  paintParticlesTick(dt);
+}
+
+function paintBurstAtBuildingDrop(i){
+  const m = meta[i];
+  if (!m) return;
+  const rec = paintRecipe(i);
+  spawnPaint(m.cx, m.h - 0.2, -m.cy, 1, { speed: 0.9, up: -0.5, life: 2.4, size: 0.42, rad: Math.max(1.5, Math.sqrt(m.area) * 0.3), cols: [rec.colors[0]] });
+}
+
+/* ============================================================================
+ * 渲染入口
+ * ========================================================================== */
+function renderPaintFrame(){
+  if (!PAINT_POST){ outlineEffect.render(scene, camera); return; }
+  paintEnsureSize();
+  renderer.setRenderTarget(paintRT);
+  outlineEffect.render(scene, camera);
+  renderer.setRenderTarget(null);
+  renderer.render(postScene, postCam);
+}
+
+/* ---------- 控制面板绑定 ---------- */
+if (PAINT_ON){
+  const tPaint = $('tglPaint'), tPost = $('tglPost');
+  if (tPaint) tPaint.onclick = function(){
+    this.classList.toggle('on');
+    SPL.uSplash.value = this.classList.contains('on') ? (($('paintAmt') ? $('paintAmt').value : 100) / 100) : 0;
+  };
+  if (tPost) tPost.onclick = function(){
+    this.classList.toggle('on');
+    POST_U.uPost.value = this.classList.contains('on') ? 1 : 0;
+  };
+  const amt = $('paintAmt');
+  if (amt) amt.oninput = () => { SPL.uSplash.value = (amt.value / 100) * (tPaint && !tPaint.classList.contains('on') ? 0 : 1); };
+  const bTheme = $('btnTheme');
+  if (bTheme) bTheme.onclick = () => setTheme(themeIdx + 1);
+  const bReplay1 = $('btnReplay'), bReplay2 = $('btnPaint');
+  if (bReplay1) bReplay1.onclick = () => replayPaint(0);
+  if (bReplay2) bReplay2.onclick = () => replayPaint(0);
+  window.__paint = {
+    on: true, post: PAINT_POST,
+    set(k, v){
+      if (k === 'paint') SPL.uPaint.value = v;
+      else if (k === 'splash') SPL.uSplash.value = v;
+      else if (k === 'post') POST_U.uPost.value = v;
+      else if (k === 'night') SPL.uNight.value = v;
+      return true;
+    },
+    theme(i){ setTheme(i); return THEMES[themeIdx].name; },
+    replay(){ replayPaint(0); return true; },
+    burst(i){ paintBurstAtBuilding(i || 0, 60); return true; },
+    select(i){ selectBuilding(i); return true; },
+    bld(i){ const m = meta[i]; return m ? { x: m.cx, z: -m.cy, h: m.h, name: m.name } : null; },
+    cam(px, py, pz, tx, ty, tz){
+      introDone = true; flyTarget = null;
+      camera.position.set(px, py, pz);
+      controls.target.set(tx, ty, tz);
+      controls.update();
+      camera.position.set(px, py, pz);
+      camera.lookAt(tx, ty, tz);
+      return true;
+    },
+    info(){
+      return {
+        theme: THEMES[themeIdx].name, themeIdx: themeIdx,
+        uPaint: +SPL.uPaint.value.toFixed(3), uSplash: SPL.uSplash.value,
+        night: SPL.uNight.value, post: POST_U.uPost.value,
+        rt: paintRT ? [paintRT.width, paintRT.height] : null,
+        cam: camera.position.toArray().map(v => +v.toFixed(1)),
+        target: controls.target.toArray().map(v => +v.toFixed(1)),
+        intro: introDone,
+      };
+    },
+  };
+} else {
+  ['tglPaint','tglPost','paintAmt','btnTheme','btnReplay','btnPaint'].forEach(id => {
+    const el = $(id); if (el && el.closest('.ctrl-row')) el.closest('.ctrl-row').style.display = 'none';
+  });
+  const pb = $('btnPaint'); if (pb) pb.style.display = 'none';
+  const pc = $('paintPanel'); if (pc) pc.style.display = 'none';
+  const pctl = $('paintCtrl'); if (pctl) pctl.style.display = 'none';
+}
 
 /* ---------- 验收立面材质层：玻璃幕墙 / 砖红檐口 / 黄白腰线 / 校名（只改材质与贴面，不改体量） ---------- */
 function southEdges(b){
@@ -1340,7 +2089,18 @@ function drawMinimap(){
 }
 
 /* ---------- 档案面板 ---------- */
+function paintChips(i){
+  if (!PAINT_ON) return '';
+  const r = paintRecipe(i);
+  return `<div class="paint-recipe">
+      <div class="pr-cap">🎨 油漆配方<span>SEED #${i}</span></div>
+      <div class="pr-row"><span class="swatch" style="background:${r.main[0]}"></span><span class="pr-name">${r.main[1]}</span></div>
+      <div class="pr-row"><span class="swatch" style="background:${r.second[0]}"></span><span class="pr-name">${r.second[1]}</span></div>
+      <div class="pr-row"><span class="swatch" style="background:${r.hi[0]}"></span><span class="pr-name">${r.hi[1]}</span><span class="swatch" style="background:${r.accent[0]}"></span><span class="pr-name">${r.accent[1]}</span></div>
+    </div>`;
+}
 function showProfile(i){
+  window.__profileIdx = i;
   const m = meta[i];
   const ic = m.cat.ic, lbl = m.name ? m.name : '未命名建筑';
   const badges = [`<span class="badge">${m.cat.label}</span>`, `<span class="badge">OSM 真实数据</span>`];
@@ -1354,7 +2114,7 @@ function showProfile(i){
       <div class="scell"><div class="v">${m.area}<small>㎡</small></div><div class="k">占地面积</div></div>
       <div class="scell"><div class="v">#${i+1}</div><div class="k">建筑编号</div></div>
     </div>
-    <div class="badges">${badges.join('')}</div>`;
+    <div class="badges">${badges.join('')}</div>${paintChips(i)}`;
 }
 
 /* ---------- 建筑索引树 ---------- */
@@ -1475,7 +2235,9 @@ renderer.domElement.addEventListener('click', e => {
   const r = pick(e);
   if (!r) return;
   if (r.room){ show428(); return; }
-  selectBuilding(bid[r.fi*3]);
+  const bi = bid[r.fi*3];
+  selectBuilding(bi);
+  if (PAINT_ON && paintBurstAtBuilding) paintBurstAtBuilding(bi, 44);
 });
 
 function show428(){
@@ -1518,6 +2280,7 @@ $('tglNight').onclick = function(){
     hemi.intensity = 0.25; hemi.color.set(0x9db6dd); hemi.groundColor.set(0x1a2233);
     sun.intensity = 0.3;
     bMat.emissiveIntensity = 1.35; bMat.emissive = new THREE.Color(0xffb45e);
+    SPL.uNight.value = 1;
     roadMat.color.set(0x232838); roadMatMajor.color.set(0x2c3344);
     greenMat.color.set(0x1c3a28); ground.material.color.set(0x10141f);
     waterMat.color.set(0x1a3a52);
@@ -1526,6 +2289,7 @@ $('tglNight').onclick = function(){
     hemi.intensity = 1.0; hemi.color.set(0xeaf4ff); hemi.groundColor.set(0x9aa88f);
     sun.intensity = 2.4;
     bMat.emissiveIntensity = 0.0;
+    SPL.uNight.value = 0;
     roadMat.color.set(0xb8bcc2); roadMatMajor.color.set(0xa2a8b0);
     greenMat.color.set(0x8fd06a); ground.material.color.set(0xcfe0b8);
     waterMat.color.set(0x6cc4ea);
@@ -2031,7 +2795,9 @@ function animate(){
   });
 
   if (!roam) controls.update();
+  if (PAINT_ON) paintTick(dt);
   if (AUDIT) renderer.render(scene, camera);
+  else if (PAINT_ON && PAINT_POST) renderPaintFrame();
   else outlineEffect.render(scene, camera);
 }
 
@@ -2147,6 +2913,7 @@ if (AUDIT){
   window.__auditReady = true;
   setAuditView('overview');
 }
+if (PAINT_ON) replayPaint(2.75);   // 等开机遮罩淡出后再开始逐栋上漆
 animate();
 
 addEventListener('resize', () => {
@@ -2157,7 +2924,7 @@ addEventListener('resize', () => {
 
 /* ---------- 开机画面 ---------- */
 const boot = $('boot');
-boot.addEventListener('click', () => {
+if (boot) boot.addEventListener('click', () => {
   boot.classList.add('gone');
   setTimeout(() => boot.remove(), 750);
 });
