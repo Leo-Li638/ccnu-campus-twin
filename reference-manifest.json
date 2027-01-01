@@ -1,6 +1,6 @@
 {
   "campus": "长春师范大学长吉校区",
-  "updated": "2026-12-28",
+  "updated": "2027-01-01",
   "references": [
     {
       "id": "ref-gate",
@@ -75,7 +75,7 @@
       "title": "教学综合楼 22222.jpg（日间）",
       "usableForColor": true,
       "confidence": "high",
-      "findings": "暖灰白塔楼 #D7DEE4 + 中央蓝玻璃条带 #5886B1 + 灰色女儿墙；222.jpg 为蓝调时刻，明确弃用为中性取色。"
+      "findings": "暖灰白塔楼 #D7DEE4 + 中央蓝玻璃条带 #5886B1 + 灰色女儿墙；222.jpg 为蓝调时刻，明确弃用为中性取色。 | 2027-01-01：补 22222.jpg 取样 墙受光 #D8DCE8 / 裙楼玻璃 #488FBD，并增 IMG_9537 交叉验证。"
     },
     {
       "id": "ref-newlib-2023-official",
@@ -86,7 +86,8 @@
       "title": "官网‘新图书馆’（实为旧塔楼，2023-12-11）",
       "usableForColor": false,
       "confidence": "medium",
-      "rejectReason": "与 2026 弧形红棕新馆不是同一代；不能作为 2026 新馆颜色依据，也不能据此断言 2026 新馆不存在/仍是塔楼。"
+      "rejectReason": "与 2026 弧形红棕新馆不是同一代；不能作为 2026 新馆颜色依据，也不能据此断言 2026 新馆不存在/仍是塔楼。",
+      "findings": " | 2027-01-01：补采样（塔楼 #D0BFAB / 玻璃 #669793），见 ref-newlib-official-2023。"
     },
     {
       "id": "ref-newlib-2026-text",
@@ -142,6 +143,72 @@
       "usableForColor": false,
       "confidence": "n/a",
       "rejectReason": "位于长春北湖科技开发区易地新建项目，不是长吉校区；全部为绿网施工照，弃用。"
+    },
+    {
+      "id": "ref-bili-gate-close",
+      "building": "南门校名墙近景",
+      "url": "https://www.bilibili.com/video/BV1vJ411A7ZC",
+      "localPath": "reference/real/bilibili/BV1vJ411A7ZC.jpg",
+      "sourceType": "bilibili-cover",
+      "title": "B 站视频封面（南门叠石 + 米色校名碑 + 黑色书法校名）",
+      "usableForColor": true,
+      "confidence": "medium",
+      "findings": "封面偏暗：叠石 #6D6B70、碑板 #B5AAA4；与官网 zhangjixiaoquzhengmen 交叉核对，确认叠石为冷灰、碑板米黄、校名黑字，无砖红腰带；主取样仍用官网图。"
+    },
+    {
+      "id": "ref-bili-main-aerial",
+      "building": "主楼/教学综合楼（#67）航拍",
+      "url": "https://www.bilibili.com/video/BV19E41167Yp",
+      "localPath": "reference/real/bilibili/BV19E41167Yp.jpg",
+      "sourceType": "bilibili-cover",
+      "title": "学校宣传片封面（主楼塔楼 + 蓝玻璃裙楼 + 楼顶红色校名大字）",
+      "usableForColor": true,
+      "confidence": "medium",
+      "findings": "傍晚逆光，方格石墙读 #73675B（偏暖偏暗，不作主取样），屋顶 #BCB9B0；主要确认体量关系：灰白塔楼 + 蓝玻璃条带 + 楼顶红色校名大字。"
+    },
+    {
+      "id": "ref-bili-canteen",
+      "building": "学生食堂外立面",
+      "url": "https://www.bilibili.com/video/BV1jC4y1g7Jb",
+      "localPath": "reference/real/bilibili/BV1jC4y1g7Jb.jpg",
+      "sourceType": "bilibili-cover",
+      "title": "B 站视频封面（学生食堂：橙红招牌白字 + 黄色雨棚 + 白框窗）",
+      "usableForColor": true,
+      "confidence": "medium",
+      "findings": "招牌橙红 #DD7165（饱和筛选后中位）、黄色雨棚 #F5CB45、白框窗 #F2F1F7 → 食堂类 accent=#D4675A、wall=#EFE8DA；封面含『东北』等叠字，取样 ROI 已避开。"
+    },
+    {
+      "id": "ref-cuishishi",
+      "building": "校训石 + 主楼（#67）+ 左侧粉色砖楼",
+      "url": "https://www.ccsfu.edu.cn/xxgk/xyfg.htm",
+      "localPath": "reference/changji/raw/IMG_9537.jpeg",
+      "sourceType": "official",
+      "title": "官网《校园风光》原图 IMG_9537（6240×4160）",
+      "usableForColor": true,
+      "confidence": "high",
+      "findings": "花岗岩校训石 #ACB6B7；主楼白墙（强光 + 大气雾） #A6C3D5、蓝绿玻璃 #9BADAF；左侧砖红/粉色砖楼配白色窗带与灰屋面板 —— 提示校园内存在『砖红 + 白带』教学建筑，作为教学楼类 accent=砖红 #B0795C 的依据。"
+    },
+    {
+      "id": "ref-art-9639",
+      "building": "美术学院（#80）",
+      "url": "https://www.ccsfu.edu.cn/xxgk/xyfg.htm",
+      "localPath": "reference/changji/raw/IMG_9639.jpg",
+      "sourceType": "official",
+      "title": "官网《校园风光》原图 IMG_9639（6240×4160）",
+      "usableForColor": true,
+      "confidence": "high",
+      "findings": "米黄抹灰墙 #B8AFA6（取样 #A39C96，图偏灰雾已校正）、竖向蓝玻璃 #677EA0、竖向红条带 #7E4E4E → 美术学院 wall=#B5AA9C / accent=#7E4E4E。"
+    },
+    {
+      "id": "ref-newlib-official-2023",
+      "building": "新图书馆（#68，官网 2023 实拍）",
+      "url": "https://www.ccsfu.edu.cn/xxgk/xyfg.htm",
+      "localPath": "reference/changji/raw/xintushuguan.jpg",
+      "sourceType": "official",
+      "title": "官网《校园风光》新图书馆（2023-12-11 资源）",
+      "usableForColor": true,
+      "confidence": "medium",
+      "findings": "浅暖灰白塔楼（#D0BFAB 受光）+ 青蓝玻璃裙楼（#669793）+ 灰色石材框；楼顶红色『图书馆』字样。据此 #68 wall=#D3D0C6 /accent=#5E98A0；2026 临湖弧形新版无同代实拍，仍为待核。"
     }
   ],
   "auto_reject_rules": [

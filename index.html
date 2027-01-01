@@ -278,31 +278,37 @@ const FLAGS = {
   ENABLE_CHANGJI_ONLY: true,
 };
 
-/* ---------- 长吉校区颜色锚点（详见 color-anchors.json，置信度标注） ---------- */
+/* ---------- 长吉校区颜色锚点（详见 color-anchors.json；实拍取色见 reference/real/sampled_colors.json） ----------
+ * 2027-01-01 补采：官网《校园风光》原图 + 校训石实拍 + 美术学院实拍 + B 站封面（南门/主楼航拍/学生食堂）
+ * 每个锚点三色分工：wall=墙面固有色，roof=屋面固有色（俯视真实屋面），accent=点缀色
+ * （砖红檐口 / 蓝玻璃幕墙 / 橙红招牌 / 蓝色腰线 / 蓝绿玻璃带 …），用于泼溅的「同楼identity」色块。
+ * 未给 accent 时回退 roof。 */
 const ANCHOR_OVERRIDES = {
-  '新图书馆':  {wall: 0xccd0d2, roof: 0x5e88a8},  // 官网实拍：浅灰白塔楼 + 蓝玻璃裙楼（红棕弧形叙述与实拍不符，已弃用）
-  '体育馆':    {wall: 0xe8ecef, roof: 0x9aa8b8},  // 弧形屋面浅灰蓝（实拍取样 #8E9EBD）
-  '图书馆':    {wall: 0xf0e2c4, roof: 0xa8554a},  // 旧图书馆：淡黄墙 + 砖红檐
-  '主楼':      {wall: 0xbfb9ad, roof: 0x4a7a9a},  // B站航拍封面实测：暖灰白塔楼 + 蓝绿玻璃裙楼，楼顶红色校名大字
-  '敦品楼':    {wall: 0xf5d878, roof: 0xe8e2d2},  // 黄白相间
-  '弘毅堂':    {wall: 0xefe6d0, roof: 0x9a5040},  // 文艺范食堂：暖白 + 红棕檐
-  '文科楼':    {wall: 0xf0e2c4, roof: 0xa8554a},  // 一期同款：砖红檐 + 淡黄墙
-  '理科楼':    {wall: 0xeee8d8, roof: 0xa8554a},
-  '长师会堂':  {wall: 0xf2e6ce, roof: 0xb05a48},
+  '新图书馆':  {wall: 0xd3d0c6, roof: 0xb9bfc2, accent: 0x5e98a0},  // 官网 xintushuguan：浅暖灰白塔楼 #D0BFAB + 青蓝玻璃裙楼
+  '体育馆':    {wall: 0xd6d9d4, roof: 0xb4b9b6, accent: 0x5bb2b8},  // 官网 tiyuguan：白灰墙 + 蓝绿玻璃带 #5BBABE
+  '图书馆':    {wall: 0xcbb994, roof: 0x8a8580, accent: 0x7e4038},  // 旧图书馆：淡黄墙 #C6B48F + 砖红檐 #7E4038
+  '主楼':      {wall: 0xd7dee4, roof: 0xb7bcc0, accent: 0x4d8ab5},  // 主楼：白灰塔楼 #D8DCE8 + 蓝玻璃 #488FBD
+  '敦品楼':    {wall: 0xf5d878, roof: 0xe8e2d2},
+  '弘毅堂':    {wall: 0xe9e0c5, roof: 0xb0aa9c, accent: 0x9a5040},  // 暖白门架 + 红棕檐/红字 #994445
+  '文科楼':    {wall: 0xe9e0cc, roof: 0xc0b8a8, accent: 0xa8554a},  // 一期同款：砖红檐 + 淡黄墙
+  '理科楼':    {wall: 0xe6e2d6, roof: 0xc0bcb2, accent: 0xa8554a},
+  '长师会堂':  {wall: 0xefe5cf, roof: 0xbeb7aa, accent: 0xb05a48},
+  '美术学院':  {wall: 0xb5aa9c, roof: 0xb0aaa0, accent: 0x7e4e4e},  // 官网 IMG_9639：米黄抹灰墙 #B8AFA6 + 竖红条带 #7E4E4E + 竖向蓝玻璃 #677EA0
+  '音乐学院':  {wall: 0xe6dcc6, roof: 0xc0b8a8, accent: 0x9a5040},
 };
 
 /* ---------- 颜色验收关键建筑（按 campus_data.js 索引；与 FPV 布局做坐标配准后确定） ----------
  * 66 数据名“第三食堂” = FPV 弘毅堂；109 数据名“体育学院” = FPV 体育馆；
  * 125 数据名“第一食堂” = FPV 敦品阁；112 旧图书馆；68 新图书馆；67 主楼；122 第四学生公寓。
- * wall/roof 为官网/公开实拍取样或透明标注的暂定值，详见 color-anchors.json 与验收报告。 */
+ * wall/roof/accent 为官网/公开实拍取样，详见 color-anchors.json / sampled_colors.json 与验收报告。 */
 const KEY_BUILDINGS = {
-  66:  {key:'hongyi', wall:0xece2c8, roof:0xb0aa9c, rough:0.84, roofRough:0.90},  // 弘毅堂 Sohu/长师官微 2017
-  67:  {key:'main',   wall:0xe8eef2, roof:0xd4d9dc, rough:0.76, roofRough:0.90},  // 教学综合楼 官网 22222
-  68:  {key:'newlib', wall:0x995241, roof:0x7a4036, rough:0.80, roofRough:0.88},  // 新图书馆（2026 临湖弧形，暂定，阻塞）
-  109: {key:'gym',    wall:0xc3c4c0, roof:0xb0b2ad, rough:0.84, roofRough:0.88},  // 体育馆 官网 tiyuguan
-  112: {key:'oldlib', wall:0xd3c19a, roof:0x6f6a60, rough:0.88, roofRough:0.93},  // 旧图书馆 知乎@花先灿 2019（曝光归一）；砖红只在檐口独立材质槽
-  125: {key:'dunpin', wall:0xc6b48f, roof:0xd8d5c9, rough:0.86, roofRough:0.90},  // 敦品阁（暂定，阻塞）
-  122: {key:'dorm',   wall:0xefeae0, roof:0x8d9db4, rough:0.90, roofRough:0.90},  // 第四学生公寓 官网 xueshengsushe
+  66:  {key:'hongyi', wall:0xe9e0c5, roof:0xb0aa9c, accent:0x9a5040, rough:0.84, roofRough:0.90},  // 弘毅堂 门架 #E9E0C5 + 红棕檐/红字
+  67:  {key:'main',   wall:0xd7dee4, roof:0xb7bcc0, accent:0x4d8ab5, rough:0.74, roofRough:0.84},  // 教学综合楼 官网 22222：塔身 #D8DCE8 + 蓝玻璃 #488FBD
+  68:  {key:'newlib', wall:0xd3d0c6, roof:0xb9bfc2, accent:0x5e98a0, rough:0.78, roofRough:0.86},  // 新图书馆 官网 xintushuguan：暖灰白塔楼 + 青蓝玻璃裙楼
+  109: {key:'gym',    wall:0xd6d9d4, roof:0xb4b9b6, accent:0x5bb2b8, rough:0.82, roofRough:0.86},  // 体育馆 官网 tiyuguan：白灰墙 + 蓝绿玻璃带 #5BBABE
+  112: {key:'oldlib', wall:0xcbb994, roof:0x8a8580, accent:0x7e4038, rough:0.88, roofRough:0.93},  // 旧图书馆 知乎@花先灿 2019（曝光归一）：淡黄墙 + 砖红檐
+  125: {key:'dunpin', wall:0xc6b48f, roof:0xd8d5c9, rough:0.86, roofRough:0.90},                    // 敦品阁（暂定，阻塞）
+  122: {key:'dorm',   wall:0xe3ded2, roof:0xbfc4c6, accent:0x7d9ac4, rough:0.90, roofRough:0.90},  // 第四学生公寓 官网 xueshengsushe：米白墙 + 蓝色腰线 #7D9AC4
 };
 
 /* ---------- 渲染器（原神风：描边卡通渲染） ---------- */
@@ -344,18 +350,18 @@ function makeGradientMap(){
 }
 const GRAD = makeGradientMap();
 
-/* ---------- 写实分类配色（参考真实校园照片） ---------- */
+/* ---------- 写实分类配色（参考官网/ B 站实拍照片取色；accent=檐口/玻璃/招牌等点缀色） ---------- */
 const CATS = {
-  teach:   {label:'教学楼 / 学院', wall:0xf0e2c4, roof:0xd8cbb2, ic:'🏫'},
-  lab:     {label:'实验 / 科技楼', wall:0xe4e6df, roof:0xc2c6bd, ic:'🔬'},
-  dorm:    {label:'学生公寓',      wall:0xf2e6d2, roof:0xd9b98e, ic:'🛏'},
-  canteen: {label:'食堂 / 餐厅',   wall:0xf4ead2, roof:0xdcb27c, ic:'🍜'},
-  library: {label:'图书馆',        wall:0xeef0f2, roof:0xb9c2cc, ic:'📚'},
-  hall:    {label:'礼堂 / 报告厅', wall:0xe8d5b5, roof:0xa8554a, ic:'🎭'},
-  sports:  {label:'体育场馆',      wall:0xe6eaee, roof:0x8fa8bf, ic:'⚽'},
+  teach:   {label:'教学楼 / 学院', wall:0xefe5d0, roof:0xc4bcae, accent:0xb0795c, ic:'🏫'},  // 暖白墙 + 灰屋面板 + 砖红檐口（旧图书馆同系）
+  lab:     {label:'实验 / 科技楼', wall:0xe4e6df, roof:0xc0c4bc, accent:0x7f8c9c, ic:'🔬'},
+  dorm:    {label:'学生公寓',      wall:0xe3ded2, roof:0xbfc4c6, accent:0x7d9ac4, ic:'🛏'},  // 米白墙 + 蓝色腰线（xueshengsushe 实拍 #7D9AC4）
+  canteen: {label:'食堂 / 餐厅',   wall:0xefe8da, roof:0xc6c0b4, accent:0xd4675a, ic:'🍜'},  // 白墙 + 橙红招牌（学生食堂 B 站实拍 #DD7165）
+  library: {label:'图书馆',        wall:0xd3d0c6, roof:0xb9bfc2, accent:0x5e98a0, ic:'📚'},  // 浅暖灰白 + 青蓝玻璃（xintushuguan 官网）
+  hall:    {label:'礼堂 / 报告厅', wall:0xe9e0c9, roof:0xb9b1a2, accent:0x9a5040, ic:'🎭'},  // 暖白 + 红棕檐（弘毅堂同系）
+  sports:  {label:'体育场馆',      wall:0xd6d9d4, roof:0xb4b9b6, accent:0x5bb2b8, ic:'⚽'},  // 白灰墙 + 蓝绿玻璃带（tiyuguan 实拍 #5BBABE）
   utility: {label:'后勤 / 配套',   wall:0xdcdcd6, roof:0xb5b2a8, ic:'⚙'},
-  family:  {label:'家属区',        wall:0xf0e3cb, roof:0xc9a67e, ic:'🏠'},
-  other:   {label:'街区建筑',      wall:0xe9e2d2, roof:0xcfc6b0, ic:'🏢'},
+  family:  {label:'家属区',        wall:0xece3d2, roof:0xc9bfae, accent:0x9d7a6a, ic:'🏠'},
+  other:   {label:'街区建筑',      wall:0xe6dfd0, roof:0xc7bfb0, ic:'🏢'},
 };
 const DEFAULT_CAT = {teach:['学院','教学','文科','理科','外语','主楼'],
   lab:['实验','科技','工程'],
@@ -408,7 +414,7 @@ const texNight = makeWindowTex(true);
 const pos = [], uv = [], col = [], bid = [];
 const rpos = [], rcol = [];
 const harr = [], rseed = [], rh = [];   // 油漆泼溅：每顶点楼高 / 屋顶楼号种子
-const acc = [], racc = [];              // 油漆泼溅：每顶点「对侧配色」（墙→屋顶色，屋顶→墙色）
+const acc = [], racc = [];              // 油漆泼溅：每顶点「点缀色 accent」（墙/屋顶 → 该楼 accent：砖红檐、蓝玻璃、招牌红…）
 const meta = [];
 const bboxes = [];   // 漫游碰撞用
 
@@ -419,6 +425,9 @@ D.buildings.forEach((b, i) => {
   const ov = keyCfg || ANCHOR_OVERRIDES[b.name];
   const tint = SRGB(ov ? ov.wall : cat.wall);
   const roofTint = SRGB(ov ? ov.roof : cat.roof);
+  // 点缀色 accent（砖红檐口 / 蓝玻璃 / 橙红招牌 / 蓝色腰线…）：锚点优先，其次分类，缺省回退 roof
+  const accentTint = SRGB(ov ? (ov.accent != null ? ov.accent : ov.roof)
+                             : (cat.accent != null ? cat.accent : cat.roof));
   const n = ring.length;
   let per = 0;
   const arc = [0];
@@ -441,14 +450,14 @@ D.buildings.forEach((b, i) => {
     const v0 = 0, v1 = h / 12.8;
     pos.push(px,0,pz, qx,0,qz, qx,h,qz,  px,0,pz, qx,h,qz, px,h,pz);
     uv.push(u0,v0, u1,v0, u1,v1,  u0,v0, u1,v1, u0,v1);
-    for (let t = 0; t < 6; t++){ col.push(tint.r, tint.g, tint.b); bid.push(i); harr.push(h); acc.push(roofTint.r, roofTint.g, roofTint.b); }
+    for (let t = 0; t < 6; t++){ col.push(tint.r, tint.g, tint.b); bid.push(i); harr.push(h); acc.push(accentTint.r, accentTint.g, accentTint.b); }
   }
   for (let k = 1; k < n - 1; k++){
     const [ax, az] = PX(ring[0][0], ring[0][1]);
     const [bx, bz] = PX(ring[k][0], ring[k][1]);
     const [cx2, cz2] = PX(ring[k+1][0], ring[k+1][1]);
     rpos.push(ax,0,az, bx,0,bz, cx2,0,cz2);
-    for (let t = 0; t < 3; t++){ rcol.push(roofTint.r, roofTint.g, roofTint.b); rseed.push(i); rh.push(h); racc.push(tint.r, tint.g, tint.b); }
+    for (let t = 0; t < 3; t++){ rcol.push(roofTint.r, roofTint.g, roofTint.b); rseed.push(i); rh.push(h); racc.push(accentTint.r, accentTint.g, accentTint.b); }
   }
   }
   const cx = ring.reduce((s,p)=>s+p[0],0)/n, cy = ring.reduce((s,p)=>s+p[1],0)/n;
@@ -517,8 +526,9 @@ scene.add(roofsMesh);
  *   4) 后处理：自建 WebGLRenderTarget 管线（笔触抖动 / 色调分离 / Sobel 勾线 /
  *      画布颗粒 / 暗角 / 线性→sRGB），只在泼溅模式下接管渲染；
  *   5) 配色：默认「写实漆」—— 取每栋楼现实固有色（KEY_BUILDINGS / ANCHOR_OVERRIDES /
- *      CATS 的墙面与屋面顶点色）派生同色系三档漆（主漆 / 提亮 / 罩白），保持
- *      校园真实色彩识别；另附长师四色 / 霓虹夜 / 印象派三种撞色主题可切换；
+ *      CATS 的 墙面 wall / 屋面 roof / 点缀 accent 三通道，均为官网+B站实拍取色），
+ *      派生同色系四档漆（深色漆 / 原色漆 / 罩白 / 点缀漆），原色漆主导以保持校园
+ *      真实色彩识别；另附长师四色 / 霓虹夜 / 印象派三种撞色主题可切换；
  *   6) 回退：?paint=0 或 ?legacy=1 或 ?audit=1 走原始渲染管线（颜色验收零影响）。
  * ========================================================================== */
 const QS = new URLSearchParams(location.search);
@@ -546,7 +556,7 @@ const PALETTES = [
 let paletteIdx = 0;
 /* 主题：0 = 写实漆（默认，建筑现实配色派生）；1..3 = 撞色调色板 */
 const THEMES = [
-  { name: '写实漆',   sub: '建筑现实固有色 · 同色系泼溅', real: true },
+  { name: '写实漆',   sub: '官网/B站实拍取色 · 同色系泼溅', real: true },
   { name: '长师四色', sub: '校徽印泥原色 · 撞色涂鸦',     real: false, pal: 0 },
   { name: '霓虹夜',   sub: '赛博荧光漆 · 撞色涂鸦',       real: false, pal: 1 },
   { name: '印象派',   sub: '梵高 · 莫奈色盘 · 撞色涂鸦',  real: false, pal: 2 },
@@ -685,17 +695,17 @@ float splMask = 0.0;
   float L2 = smoothstep(0.47, 0.51, fA);
   float L3 = smoothstep(0.60, 0.64, fB);
 
-  // 每栋楼配色：默认取现实固有色（vSplBase = 墙面/屋面顶点色，vSplAcc = 屋顶/墙面对侧色）
+  // 每栋楼配色：默认取现实固有色（vSplBase = 墙面/屋面顶点色，vSplAcc = 该楼点缀色 accent）
   float pk = floor(s3 * 8.0);
   vec3 cA, cB, cC, cD;
   if (uRealMix > 0.5){
     vec3 b = vSplBase;
     vec3 acc = vSplAcc;
-    cA = spl_adj(b, 1.75, 0.52);                       // 深色漆：原色压深提饱和
-    cB = spl_adj(b, 1.12, 1.02);                       // 原色漆：接近现实固有色
-    cC = spl_adj(b, 0.60, 1.45);                       // 罩白高光
-    cC = mix(cC, vec3(0.96, 0.93, 0.86), 0.30);
-    cD = spl_adj(acc, 1.55, 0.92);                     // 点缀漆：取该楼屋顶/墙面真实色（砖红檐、蓝顶…）
+    cA = spl_adj(b, 1.42, 0.74);                       // 深色漆：原色压深（阴影面漆）
+    cB = spl_adj(b, 1.08, 1.04);                       // 原色漆：现实固有色（主导）
+    cC = spl_adj(b, 0.58, 1.30);                       // 罩白高光（受光面）
+    cC = mix(cC, vec3(0.96, 0.94, 0.88), 0.24);
+    cD = spl_adj(acc, 1.30, 0.96);                     // 点缀漆：砖红檐口/蓝玻璃/橙红招牌/蓝色腰线的真实色
   } else {
     cA = spl_pal(pk);
     cB = spl_pal(pk + 2.0 + floor(s1 * 3.0));
@@ -703,34 +713,40 @@ float splMask = 0.0;
     cD = spl_pal(pk + 3.0 + floor(s1 * 2.0));
   }
 
-  // 色块：以原色漆为底 → 深色区 / 罩白高光 / 屋顶色点缀，全部硬边
-  float L_deep  = 1.0 - smoothstep(0.34, 0.38, fA);
-  float L_white = smoothstep(0.68, 0.72, fA);
-  float L_acc   = smoothstep(0.62, 0.66, fB);
+  // 色块：原色漆为底 → 深色区 / 罩白高光 / 点缀色，全部硬边
+  // 阈值按 fbm 实测分位标定（fA/fB：p15≈0.20 p50≈0.52 p85≈0.85）：
+  // 墙面 深色≈15% / 罩白≈14% / 点缀≈10%，保证原色漆（固有色）主导≈60%；屋面多给一点漆面变化
+  float tDeep = 0.19, tWhite = 0.80, tAcc = 0.87, kAcc = 0.78;
+#ifdef SPLASH_ROOF
+  tDeep = 0.24; tWhite = 0.78; tAcc = 0.84; kAcc = 0.80;
+#endif
+  float L_deep  = 1.0 - smoothstep(tDeep, tDeep + 0.04, fA);
+  float L_white = smoothstep(tWhite, tWhite + 0.04, fA);
+  float L_acc   = smoothstep(tAcc, tAcc + 0.04, fB);
 
   vec3 col = cB;
-  col = mix(col, cA, L_deep * 0.92);
-  col = mix(col, cC, L_white * 0.90);
-  col = mix(col, cD, L_acc * 0.90);
+  col = mix(col, cA, L_deep * 0.88);
+  col = mix(col, cC, L_white * 0.84);
+  col = mix(col, cD, L_acc * kAcc);
 
-  // 刷痕：方向性噪声 + 深浅
+  // 刷痕：方向性噪声 + 深浅（写实漆下更轻，不把固有色压成灰）
   float stroke = spl_n2(vec2(P.x * 1.35 + P.y * 0.42, P.y * 0.28 + 2.7) + so);
-  col *= 0.86 + 0.28 * stroke;
+  col *= (uRealMix > 0.5 ? 0.90 : 0.86) + (uRealMix > 0.5 ? 0.20 : 0.28) * stroke;
 
 #ifndef SPLASH_ROOF
   // 竖向流挂（漆泪）：只在墙面（竖直面）出现，用点缀漆色
   float dn = spl_n2(vec2(P.x * 1.9, P.y * 0.06) + so * 0.7);
   float dn2 = spl_n2(vec2(P.x * 0.5, 3.1) + so * 1.3);
-  float drip = smoothstep(0.58, 0.63, dn) * smoothstep(0.30, 0.44, dn2);
-  col = mix(col, cD, drip * 0.92);
+  float drip = smoothstep(0.63, 0.68, dn) * smoothstep(0.30, 0.44, dn2);
+  col = mix(col, cD, drip * (uRealMix > 0.5 ? 0.62 : 0.92));
 #endif
 
   // 飞溅圆点（大小两档 cell 随机散落，硬边）：小点罩白、大点点缀色
   if (cov > 0.002){
-    float dotS = spl_dots(P + so * 1.9, 1.85, 0.22);
-    float dotL = spl_dots(P * 0.71 + 23.1 + so, 6.5, 0.16);
-    col = mix(col, cC, dotS * 0.95);
-    col = mix(col, cD, dotL * 0.95);
+    float dotS = spl_dots(P + so * 1.9, 1.85, 0.19);
+    float dotL = spl_dots(P * 0.71 + 23.1 + so, 6.5, 0.13);
+    col = mix(col, cC, dotS * 0.88);
+    col = mix(col, cD, dotL * 0.86);
     col = mix(col, col * 1.25 + 0.05, max(dotS, dotL) * 0.20);
   }
 
@@ -760,7 +776,7 @@ function attachSplash(mat, raiseRoof){
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + SPLASH_GLSL_EMISSIVE);
     if (raiseRoof) sh.fragmentShader = '#define SPLASH_ROOF\n' + sh.fragmentShader;
   };
-  mat.customProgramCacheKey = () => 'ccnu-splash-v1-' + (raiseRoof ? 'roof' : 'wall');
+  mat.customProgramCacheKey = () => 'ccnu-splash-v2-' + (raiseRoof ? 'roof' : 'wall');
   mat.needsUpdate = true;
 }
 
@@ -779,6 +795,15 @@ function baseRoofColor(i){
   const keyCfg = LEGACY ? null : KEY_BUILDINGS[i];
   const ov = keyCfg || ANCHOR_OVERRIDES[b.name];
   return new THREE.Color(ov ? ov.roof : meta[i].cat.roof);
+}
+/* 该楼点缀色（砖红檐口 / 蓝玻璃 / 橙红招牌 / 蓝色腰线），缺省回退 roof */
+function baseAccentColor(i){
+  const b = D.buildings[i];
+  const keyCfg = LEGACY ? null : KEY_BUILDINGS[i];
+  const ov = keyCfg || ANCHOR_OVERRIDES[b.name];
+  if (ov) return new THREE.Color(ov.accent != null ? ov.accent : ov.roof);
+  const cat = meta[i].cat;
+  return new THREE.Color(cat.accent != null ? cat.accent : cat.roof);
 }
 /* 同色系调色（与 GLSL spl_adj 同公式） */
 function adjColor(c, sat, val){
@@ -822,16 +847,16 @@ function paintRecipe(i){
   const s1 = h11f(i * 0.713 + 1.7), s2 = h11f(i * 0.371 + 4.1), s3 = h11f(i * 0.913 + 7.3);
   const th = THEMES[themeIdx];
   if (th.real){
-    const w = baseWallColor(i), r = baseRoofColor(i);
-    const cA = adjColor(w, 1.75, 0.52);
-    const cB = adjColor(w, 1.12, 1.02);
-    const cC = adjColor(w, 0.60, 1.45).lerp(new THREE.Color(0.96, 0.93, 0.86), 0.30);
-    const cD = adjColor(r, 1.55, 0.92);
+    const w = baseWallColor(i), a = baseAccentColor(i);
+    const cA = adjColor(w, 1.42, 0.74);
+    const cB = adjColor(w, 1.08, 1.04);
+    const cC = adjColor(w, 0.58, 1.30).lerp(new THREE.Color(0.96, 0.94, 0.88), 0.24);
+    const cD = adjColor(a, 1.30, 0.96);
     return {
       main:   [hexOf(cA), '深色漆 · 原色压深'],
       second: [hexOf(cB), '原色漆 · 现实固有色'],
       hi:     [hexOf(cC), '罩白 · 高光'],
-      accent: [hexOf(cD), '点缀漆 · 屋顶色'],
+      accent: [hexOf(cD), '点缀漆 · 檐口/玻璃/招牌'],
       colors: [cA, cB, cC, cD],
       order:  h11f(i * 1.31 + 2.0),
     };
@@ -2928,7 +2953,7 @@ if (boot) boot.addEventListener('click', () => {
   boot.classList.add('gone');
   setTimeout(() => boot.remove(), 750);
 });
-setTimeout(() => { if (boot.parentNode){ boot.classList.add('gone'); setTimeout(() => boot.remove(), 750); } }, 2600);
+setTimeout(() => { if (boot && boot.parentNode){ boot.classList.add('gone'); setTimeout(() => boot.remove(), 750); } }, 2600);
 </script>
 </body>
 </html>

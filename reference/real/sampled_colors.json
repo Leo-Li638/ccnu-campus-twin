@@ -1,0 +1,327 @@
+{
+  "campus": "长春师范大学长吉校区",
+  "method": "实拍区域中位色（sRGB, 未做曝光归一）",
+  "sources": {
+    "south_gate_pano": {
+      "file": "reference/changji/raw/zhangjixiaoquzhengmen.jpg",
+      "size": [
+        1920,
+        1280
+      ],
+      "samples": {
+        "stone_lit": {
+          "label": "叠层石块·受光",
+          "hex": "#8DA3B1",
+          "roi": [
+            0.72,
+            0.167,
+            0.91,
+            0.233
+          ]
+        },
+        "stone_mid": {
+          "label": "叠层石块·中间调",
+          "hex": "#9CA0A1",
+          "roi": [
+            0.44,
+            0.22,
+            0.6,
+            0.32
+          ]
+        },
+        "stone_shade": {
+          "label": "叠层石块·背光",
+          "hex": "#6C7A85",
+          "roi": [
+            0.6,
+            0.45,
+            0.7,
+            0.58
+          ]
+        },
+        "tablet": {
+          "label": "校名碑板·米黄",
+          "hex": "#DACAA9",
+          "roi": [
+            0.14,
+            0.52,
+            0.55,
+            0.565
+          ]
+        }
+      }
+    },
+    "south_gate_near": {
+      "file": "reference/real/bilibili/BV1vJ411A7ZC.jpg",
+      "size": [
+        1920,
+        1080
+      ],
+      "samples": {
+        "stone": {
+          "label": "灰色叠石",
+          "hex": "#6D6B70",
+          "roi": [
+            0.05,
+            0.03,
+            0.35,
+            0.18
+          ]
+        },
+        "tablet": {
+          "label": "校名碑板",
+          "hex": "#B5AAA4",
+          "roi": [
+            0.07,
+            0.24,
+            0.92,
+            0.31
+          ]
+        }
+      }
+    },
+    "main_22222": {
+      "file": "reference/changji/raw/22222.jpg",
+      "size": [
+        1080,
+        651
+      ],
+      "samples": {
+        "wall_lit": {
+          "label": "主楼塔身·受光面",
+          "hex": "#D8DCE8",
+          "roi": [
+            0.533,
+            0.148,
+            0.578,
+            0.258
+          ]
+        },
+        "glass": {
+          "label": "裙楼蓝玻璃",
+          "hex": "#488FBD",
+          "roi": [
+            0.5,
+            0.812,
+            0.561,
+            0.904
+          ]
+        }
+      }
+    },
+    "main_bili": {
+      "file": "reference/real/bilibili/BV19E41167Yp.jpg",
+      "size": [
+        1920,
+        1072
+      ],
+      "samples": {
+        "wall_dusk": {
+          "label": "主楼方格石墙·傍晚",
+          "hex": "#73675B",
+          "roi": [
+            0.365,
+            0.44,
+            0.47,
+            0.55
+          ]
+        },
+        "roof": {
+          "label": "主楼屋顶",
+          "hex": "#BCB9B0",
+          "roi": [
+            0.52,
+            0.235,
+            0.575,
+            0.275
+          ]
+        }
+      }
+    },
+    "main_cuishishi": {
+      "file": "reference/changji/raw/IMG_9537.jpeg",
+      "size": [
+        6240,
+        4160
+      ],
+      "samples": {
+        "granite": {
+          "label": "校训石·花岗岩",
+          "hex": "#ACB6B7",
+          "roi": [
+            0.05,
+            0.5,
+            0.95,
+            0.55
+          ]
+        },
+        "wall": {
+          "label": "主楼白墙",
+          "hex": "#A6C3D5",
+          "roi": [
+            0.3,
+            0.08,
+            0.34,
+            0.16
+          ]
+        },
+        "glass": {
+          "label": "主楼蓝绿玻璃",
+          "hex": "#9BADAF",
+          "roi": [
+            0.245,
+            0.35,
+            0.3,
+            0.4
+          ]
+        },
+        "brick": {
+          "label": "左侧砖红粉楼",
+          "hex": "#96909E",
+          "roi": [
+            0.03,
+            0.3,
+            0.07,
+            0.38
+          ]
+        }
+      }
+    },
+    "art_IMG9639": {
+      "file": "reference/changji/raw/IMG_9639.jpg",
+      "size": [
+        6240,
+        4160
+      ],
+      "samples": {
+        "wall": {
+          "label": "美术学院·米黄墙",
+          "hex": "#A39C96",
+          "roi": [
+            0.68,
+            0.62,
+            0.9,
+            0.82
+          ]
+        },
+        "glass": {
+          "label": "竖向蓝玻璃",
+          "hex": "#677EA0",
+          "roi": [
+            0.614,
+            0.47,
+            0.655,
+            0.58
+          ]
+        },
+        "red": {
+          "label": "竖向红条带",
+          "hex": "#7E4E4E",
+          "roi": [
+            0.35,
+            0.78,
+            0.383,
+            0.95
+          ]
+        }
+      }
+    },
+    "gym": {
+      "file": "reference/changji/raw/tiyuguan.jpg",
+      "size": [
+        480,
+        360
+      ],
+      "samples": {
+        "wall": {
+          "label": "体育馆白墙",
+          "hex": "#84959F",
+          "roi": [
+            0.33,
+            0.3,
+            0.38,
+            0.36
+          ]
+        },
+        "glass": {
+          "label": "弧形蓝绿玻璃带",
+          "hex": "#5BBABE",
+          "roi": [
+            0.8,
+            0.3,
+            0.97,
+            0.325
+          ]
+        }
+      }
+    },
+    "dorm": {
+      "file": "reference/changji/raw/xueshengsushe.jpg",
+      "size": [
+        480,
+        360
+      ],
+      "samples": {
+        "wall": {
+          "label": "宿舍背光墙（蓝调）",
+          "hex": "#9BA6BA",
+          "roi": [
+            0.49,
+            0.17,
+            0.62,
+            0.19
+          ]
+        },
+        "wall_lit": {
+          "label": "宿舍受光墙",
+          "hex": "#A4A7B6",
+          "roi": [
+            0.66,
+            0.2,
+            0.8,
+            0.25
+          ]
+        },
+        "band": {
+          "label": "蓝色腰线",
+          "hex": "#8AA1C1",
+          "roi": [
+            0.49,
+            0.16,
+            0.62,
+            0.168
+          ]
+        }
+      }
+    },
+    "canteen_bili": {
+      "file": "reference/real/bilibili/BV1jC4y1g7Jb.jpg",
+      "size": [
+        3648,
+        2160
+      ],
+      "samples": {
+        "sign": {
+          "label": "学生食堂橙红招牌",
+          "hex": "#DD7165",
+          "roi": [
+            0.2,
+            0.105,
+            0.95,
+            0.125
+          ]
+        },
+        "canopy": {
+          "label": "黄色雨棚",
+          "hex": "#F8CA41",
+          "roi": [
+            0.011,
+            0.178,
+            0.067,
+            0.235
+          ]
+        }
+      }
+    }
+  }
+}

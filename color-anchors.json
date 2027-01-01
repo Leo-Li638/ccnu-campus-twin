@@ -1,7 +1,7 @@
 {
   "campus": "长春师范大学长吉校区",
-  "updated": "2026-12-28",
-  "sampling": "官网/公开实拍区域中位色（sRGB）；渲染审计用 CIEDE2000 对比 r2，详见 src/validation/color-audit/REPORT.md。颜色先按 sRGB→线性转换再进 PBR。",
+  "updated": "2027-01-01",
+  "sampling": "官网/公开实拍区域中位色（sRGB）；渲染审计用 CIEDE2000 对比 r2，详见 src/validation/color-audit/REPORT.md。颜色先按 sRGB→线性转换再进 PBR。 2027-01-01 补采：官网/B站实拍 ROI 中位色见 reference/real/sampled_colors.json。",
   "anchors": [
     {
       "id": "south-gate",
@@ -74,9 +74,9 @@
       "id": "gym",
       "name": "体育馆",
       "sampledHex": [
-        "#B5B7B1 浅灰墙",
-        "#A5A7A2 檐口/弧形带",
-        "#6298B5 蓝绿玻璃"
+        "#B5B7B1 浅灰墙（旧取样）",
+        "#5BBABE 弧形蓝绿玻璃带（tiyuguan.jpg 中位）",
+        "#6298B5 玻璃目标"
       ],
       "targetHex": [
         "#B5B7B1",
@@ -97,7 +97,7 @@
         "ref-gym-crosscheck"
       ],
       "judge": "pass_color_shape_fail",
-      "note": "颜色通过；弧形屋檐未建模，形状未通过；旧锚点‘灰蓝大屋面’已按官网实拍废弃"
+      "note": "2027-01-01 复核：玻璃带实测 #5BBABE（蓝绿），墙体白灰；accent 由灰蓝改为蓝绿 #5BB2B8，更贴近原图。"
     },
     {
       "id": "dorms",
@@ -130,8 +130,10 @@
       "id": "main",
       "name": "主楼/教学综合楼（#67）",
       "sampledHex": [
-        "#D7DEE4 暖灰白墙",
-        "#5886B1 蓝玻璃条带"
+        "#D8DCE8 塔身受光（22222.jpg 中位）",
+        "#D7DEE4 锚点目标",
+        "#488FBD 裙楼玻璃（22222.jpg 中位）",
+        "#5886B1 玻璃目标"
       ],
       "targetHex": [
         "#D7DEE4",
@@ -148,10 +150,12 @@
       "form": "高大暖灰白塔楼 + 中央蓝玻璃条带 + 楼顶红色校名",
       "confidence": "high",
       "sourceIds": [
-        "ref-teach"
+        "ref-teach",
+        "ref-bili-main-aerial",
+        "ref-cuishishi"
       ],
       "judge": "pass_color_limited_view",
-      "note": "官网 22222 日间；未用 222.jpg 蓝调时刻；新馆贴南侧，正南机位被挡；尚德广场未取景验证"
+      "note": "官网 22222.jpg 日间实拍：塔身受光面 #D8DCE8、裙楼玻璃 #488FBD；IMG_9537 交叉验证同系；200 蓝调 222.jpg 弃用。"
     },
     {
       "id": "hongyi",
@@ -187,31 +191,25 @@
     {
       "id": "new-library",
       "name": "新图书馆（#68，2026 弧形）",
-      "sampledHex": null,
-      "estimated": [
-        "墙 #8A4C3E（借旧图檐口色+文字‘红棕’方向的代理，非取样）",
-        "玻璃 #6A8BBE（暂定）"
+      "sampledHex": [
+        "#D0BFAB 塔楼受光（xintushuguan.jpg）",
+        "#669793 青蓝玻璃（xintushuguan.jpg）"
       ],
+      "estimated": null,
       "targetHex": [
-        "#8A4C3E",
-        "#6A8BBE"
+        "#D3D0C6",
+        "#5E98A0"
       ],
-      "renderHex": [
-        "#6B3C35",
-        "#658BB6"
-      ],
-      "dE00": [
-        8.05,
-        2.23
-      ],
-      "form": "临湖弧形红棕色建筑 + 蓝灰玻璃（2026 小红书文字）；模型为 3 段直墙玻璃带近似 + 红棕墙",
-      "confidence": "low",
+      "renderHex": null,
+      "dE00": null,
+      "form": "浅暖灰白塔楼 + 青蓝玻璃裙楼 + 灰色石材框（官网 2023 实拍读法）；2026 临湖弧形新版无实拍",
+      "confidence": "medium",
       "sourceIds": [
-        "ref-newlib-2026-text",
-        "ref-newlib-2023-official"
+        "ref-newlib-2023-official",
+        "ref-newlib-official-2023"
       ],
-      "judge": "blocked",
-      "note": "官网 2023 图是旧塔（浅灰+蓝玻璃），与 2026 弧形新馆不是同一代；无 2026 同代实拍，不能验收；ΔE 只对暂定 target；模型湖在主楼北侧，距新馆约100m，临水反射未验"
+      "judge": "pending_render",
+      "note": "2027-01-01：按官网 xintushuguan.jpg 采样改为浅灰白+青蓝玻璃（弃用『红棕弧形』文字线索，2026 新版仍待实拍确认）；墙面 #D3D0C6 / accent #5E98A0 已写入 KEY_BUILDINGS[68]；未重跑 ΔE，标 pending_render。"
     },
     {
       "id": "dunpin",
@@ -240,6 +238,68 @@
       ],
       "judge": "blocked",
       "note": "无外观实拍（微信原文验证码；图片搜索只有内景/食物）；#125 由 FPV 敦品阁映射；ΔE 仅对暂定色，不计入通过"
+    },
+    {
+      "id": "art-college",
+      "name": "美术学院（#80）",
+      "sampledHex": [
+        "#A39C96 墙中位（IMG_9639）",
+        "#B8AFA6 墙校正",
+        "#677EA0 竖向蓝玻璃",
+        "#7E4E4E 竖红条带"
+      ],
+      "targetHex": [
+        "#B5AA9C",
+        "#7E4E4E"
+      ],
+      "renderHex": null,
+      "dE00": null,
+      "form": "米黄抹灰墙 + 竖向蓝玻璃条窗 + 红棕色竖条带；5.5m 低层艺术楼",
+      "confidence": "high",
+      "sourceIds": [
+        "ref-art-9639"
+      ],
+      "judge": "pending_render",
+      "note": "2027-01-01 新增：官网 6240×4160 原图取样；wall=#B5AA9C / roof=#B0AAA0 / accent=#7E4E4E 已写入 ANCHOR_OVERRIDES['美术学院']。"
+    },
+    {
+      "id": "canteen",
+      "name": "学生食堂（食堂/餐厅类）",
+      "sampledHex": [
+        "#DD7165 橙红招牌（B站封面 饱和筛选）",
+        "#F5CB45 黄色雨棚",
+        "#EFE8DA 墙面推定"
+      ],
+      "targetHex": [
+        "#EFE8DA",
+        "#D4675A"
+      ],
+      "renderHex": null,
+      "dE00": null,
+      "form": "白色/浅米墙 + 橙红底白字招牌 + 黄色雨棚 + 白框窗",
+      "confidence": "medium",
+      "sourceIds": [
+        "ref-bili-canteen"
+      ],
+      "judge": "pending_render",
+      "note": "2027-01-01 新增：B 站封面 BV1jC4y1g7Jb 取样；accent=#D4675A 写入 CATS.canteen，'学生食堂'非 OSM 命名楼，故作用于食堂类建筑。"
+    },
+    {
+      "id": "cuishishi",
+      "name": "校训石（花岗岩）",
+      "sampledHex": [
+        "#ACB6B7 花岗岩中位（IMG_9537）"
+      ],
+      "targetHex": "#ACB6B7",
+      "renderHex": null,
+      "dE00": null,
+      "form": "整块花岗岩卧石 + 红色题字",
+      "confidence": "high",
+      "sourceIds": [
+        "ref-cuishishi"
+      ],
+      "judge": "pending_render",
+      "note": "2027-01-01 新增：官网 IMG_9537 实拍取样；仅作景观锚点记录，未改模型。"
     }
   ],
   "pending_fieldwork": [
@@ -253,5 +313,6 @@
     "宿舍逐栋色卡（当前仅 #122 代表）",
     "确认校名字色：官网实拍黑字 vs 用户锚点‘暖金校名’",
     "确认是否要求严格 5500K 黑体白平衡（当前 sRGB 白/D65）"
-  ]
+  ],
+  "photoSampleFile": "reference/real/sampled_colors.json"
 }
