@@ -193,8 +193,8 @@ body.photo #mmWrap,body.photo #roamHint,body.photo #fragHud{display:none !import
   </div>
   <div class="panel-cap" id="paintPanel">油漆泼溅 <small>PAINT SPLASH</small></div>
   <div class="ctrl" id="paintCtrl">
-    <div class="ctrl-row"><span>泼溅渲染</span><div class="tgl on" id="tglPaint"></div></div>
-    <div class="ctrl-row"><span>油画后处理</span><div class="tgl on" id="tglPost"></div></div>
+    <div class="ctrl-row"><span>泼溅渲染</span><div class="tgl" id="tglPaint"></div></div>
+    <div class="ctrl-row"><span>油画后处理</span><div class="tgl" id="tglPost"></div></div>
     <div class="ctrl-row"><span>泼溅强度</span><input id="paintAmt" class="rng" type="range" min="0" max="120" value="100"></div>
     <div class="ctrl-row"><span>调色板</span><button id="btnTheme" class="mini" type="button">写实漆</button></div>
     <div class="ctrl-row"><span>逐栋上漆</span><button id="btnReplay" class="mini" type="button">▶ 重播</button></div>
@@ -571,7 +571,7 @@ function h11f(p){ p = fr(p * 0.1031); p = p * (p + 33.33); p = p * (p + p); retu
 const SPL = {
   uTime:   { value: 0 },
   uPaint:  { value: 0 },
-  uSplash: { value: 1 },
+  uSplash: { value: 0 },
   uNight:  { value: 0 },
   uRealMix:{ value: 1 },
   uPal:    { value: new Float32Array(24) },
@@ -1060,7 +1060,7 @@ void main(){
 `;
 
 let paintRT = null, postMat = null, postScene = null, postCam = null;
-const POST_U = { uPost: { value: 1 }, uVig: { value: 0.5 } };
+const POST_U = { uPost: { value: 0 }, uVig: { value: 0.5 } };
 
 function initPostPipeline(w, h){
   paintRT = new THREE.WebGLRenderTarget(w, h, {
